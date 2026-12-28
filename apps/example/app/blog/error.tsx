@@ -12,7 +12,7 @@ export default function BlogError({
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4 sm:px-6">
       <div className="max-w-md w-full text-center">
-        <div className="w-12 h-12 mx-auto mb-5 rounded-full bg-slate-100 flex items-center justify-center">
+        <div className="w-12 h-12 mx-auto mb-6 rounded-full bg-slate-100 flex items-center justify-center">
           <svg
             className="w-6 h-6 text-slate-400"
             fill="none"

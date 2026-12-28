@@ -16,6 +16,18 @@ module.exports = {
       },
     },
     extend: {
+      // Five type sizes, each with its line height. Tailwind's names map onto them.
+      fontSize: {
+        xs: ['14px', '20px'],
+        sm: ['14px', '20px'],
+        base: ['16px', '24px'],
+        lg: ['20px', '28px'],
+        xl: ['20px', '28px'],
+        '2xl': ['32px', '40px'],
+        '3xl': ['32px', '40px'],
+        '4xl': ['48px', '56px'],
+        '5xl': ['48px', '56px'],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
