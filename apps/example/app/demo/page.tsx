@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import Link from 'next/link'
+import { SiteHeader } from '../components/site-header'
+import { SiteFooter } from '../components/site-footer'
 import { whenny, relative, smart, duration, calendar, compare } from 'whenny'
 import { useRelativeTime, useCountdown } from 'whenny-react'
 
@@ -30,14 +31,12 @@ export default function DemoPage() {
   const countdown = useCountdown(nextYear)
 
   return (
-    <main className="min-h-screen py-12 px-4 sm:px-6 lg:px-8 bg-slate-50">
-      <div className="max-w-5xl mx-auto">
+    <main className="min-h-screen bg-slate-50">
+      <SiteHeader />
+      <div className="frame py-16 sm:py-24">
         {/* Header */}
         <div className="mb-12">
-          <Link href="/" className="text-sm text-blue-600 hover:underline mb-4 inline-block">
-            ← Back to Home
-          </Link>
-          <h1 className="text-4xl font-bold tracking-tight text-slate-900 mb-2">
+          <h1 className="text-3xl sm:text-5xl font-bold text-slate-900 mb-4">
             Whenny Demo
           </h1>
           <p className="text-lg text-slate-500">
@@ -109,7 +108,7 @@ export default function DemoPage() {
             </div>
             <div className="mt-4 p-4 bg-green-50 rounded-lg border border-green-200">
               <div className="flex items-center gap-2 mb-2">
-                <span className="px-2 py-0.5 rounded text-xs bg-green-500/20 text-green-700 font-medium">LIVE</span>
+                <span className="px-2 py-1 rounded text-xs bg-green-500/20 text-green-700 font-medium">Live</span>
                 <span className="text-sm text-green-800 font-medium">useRelativeTime hook</span>
               </div>
               <p className="text-2xl font-semibold text-green-900">{autoUpdatingTime}</p>
@@ -312,7 +311,7 @@ export default function DemoPage() {
 
           {/* Countdown */}
           <Section title="Countdown Timer" description="Live countdown to a future date using the useCountdown hook.">
-            <div className="p-8 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl text-white">
+            <div className="p-8 bg-blue-700 rounded-lg text-white">
               <p className="text-blue-100 mb-2">Countdown to New Year {nextYear.getFullYear()}</p>
               <div className="flex flex-wrap gap-4 mb-4">
                 <CountdownUnit value={countdown.days} label="Days" />
@@ -382,7 +381,7 @@ export default function DemoPage() {
           {/* Installation */}
           <Section title="Installation" description="Two ways to add Whenny to your project.">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <div className="bg-white rounded-lg border border-slate-200 p-6">
                 <h3 className="font-semibold text-slate-900 mb-2">NPM Package</h3>
                 <p className="text-sm text-slate-500 mb-4">
                   Traditional installation as a dependency.
@@ -391,7 +390,7 @@ export default function DemoPage() {
                   <code>npm install whenny whenny-react</code>
                 </pre>
               </div>
-              <div className="bg-white rounded-xl border-2 border-blue-200 p-6">
+              <div className="bg-white rounded-lg border-2 border-blue-200 p-6">
                 <h3 className="font-semibold text-slate-900 mb-2">shadcn Style (Recommended)</h3>
                 <p className="text-sm text-slate-500 mb-4">
                   Copy code directly into your project for full ownership.
@@ -405,19 +404,8 @@ npx whenny add relative smart calendar`}</code>
           </Section>
         </div>
 
-        {/* Footer */}
-        <div className="mt-16 pt-8 border-t border-slate-200 text-center">
-          <p className="text-slate-500 mb-4">Built with Whenny — Own your code. Configure your voice.</p>
-          <div className="flex justify-center gap-4">
-            <Link href="/" className="text-blue-600 hover:underline">
-              Home
-            </Link>
-            <a href="https://github.com/ZVN-DEV/whenny" className="text-blue-600 hover:underline">
-              GitHub
-            </a>
-          </div>
-        </div>
       </div>
+      <SiteFooter />
     </main>
   )
 }
@@ -432,7 +420,7 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+    <section className="bg-white rounded-lg border border-slate-200 p-6">
       <h2 className="text-xl font-semibold text-slate-900 mb-1">{title}</h2>
       <p className="text-slate-500 mb-6 text-sm">{description}</p>
       {children}
@@ -462,7 +450,7 @@ function DemoCard({
 
 function CountdownUnit({ value, label }: { value: number; label: string }) {
   return (
-    <div className="bg-white/10 backdrop-blur px-6 py-3 rounded-lg text-center min-w-[80px]">
+    <div className="bg-blue-800 px-6 py-3 rounded-lg text-center min-w-[80px]">
       <p className="text-4xl font-bold">{value}</p>
       <p className="text-blue-200 text-sm">{label}</p>
     </div>

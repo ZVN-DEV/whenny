@@ -1,5 +1,7 @@
 import { whenny, createTransfer, fromTransfer } from 'whenny'
 import Link from 'next/link'
+import { SiteHeader } from '../components/site-header'
+import { SiteFooter } from '../components/site-footer'
 
 // This page demonstrates how timestamps travel between browser and server
 // Key concept: UTC is the universal truth. Timezone context tells you how to display it.
@@ -45,28 +47,12 @@ export default async function ServerPage() {
 
   return (
     <main className="min-h-screen bg-white">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="font-semibold text-slate-900">Whenny</Link>
-            <span className="text-sm text-slate-400">Server Demo</span>
-          </div>
-          <div className="flex items-center gap-6">
-            <Link href="/docs" className="text-sm text-slate-600 hover:text-slate-900 transition-colors">Docs</Link>
-            <Link href="/demo" className="text-sm text-slate-600 hover:text-slate-900 transition-colors">Demo</Link>
-            <a href="https://github.com/ZVN-DEV/whenny" className="text-sm text-slate-600 hover:text-slate-900 transition-colors">GitHub</a>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
-      <div className="max-w-3xl mx-auto px-6 py-12">
+      <div className="frame py-16 sm:py-24">
         {/* Intro */}
         <div className="mb-12">
-          <Link href="/" className="text-sm text-blue-600 hover:text-blue-800 transition-colors mb-4 inline-block">
-            ← Back
-          </Link>
-          <h1 className="text-2xl font-semibold text-slate-900 mb-3">
+          <h1 className="text-3xl sm:text-5xl font-bold text-slate-900 mb-4">
             Server-Side Timestamps
           </h1>
           <p className="text-slate-600">
@@ -81,7 +67,7 @@ export default async function ServerPage() {
               <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
               <span className="text-sm text-slate-400 font-mono">Server Time (UTC)</span>
             </div>
-            <p className="text-3xl font-mono mb-2">{serverNow.toISOString()}</p>
+            <p className="text-xl sm:text-3xl font-mono mb-2">{serverNow.toISOString()}</p>
             <p className="text-slate-400 text-sm">
               This is the universal truth. Every timestamp from every timezone converts to this moment.
             </p>
@@ -93,19 +79,19 @@ export default async function ServerPage() {
           <h2 className="text-lg font-medium text-slate-900 mb-4">The Transfer Protocol Flow</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-              <div className="text-xs font-medium text-slate-500 uppercase mb-2">1. Browser</div>
+              <div className="text-xs font-medium text-slate-500 mb-2">1. Browser</div>
               <p className="text-sm text-slate-700">
                 User in New York clicks "Submit" at <strong>2:30 PM EST</strong>
               </p>
             </div>
             <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-              <div className="text-xs font-medium text-slate-500 uppercase mb-2">2. Transfer</div>
+              <div className="text-xs font-medium text-slate-500 mb-2">2. Transfer</div>
               <p className="text-sm text-slate-700">
                 Whenny creates payload with UTC timestamp + timezone context
               </p>
             </div>
             <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-              <div className="text-xs font-medium text-slate-500 uppercase mb-2">3. Server</div>
+              <div className="text-xs font-medium text-slate-500 mb-2">3. Server</div>
               <p className="text-sm text-slate-700">
                 Receives <strong>7:30 PM UTC</strong> and knows it originated in EST
               </p>
@@ -213,24 +199,11 @@ whenny(event.datetime).inZone('Europe/London').format('{time}')
           </p>
         </div>
 
-        {/* Footer */}
-        <div className="pt-8 border-t border-slate-200 text-center">
-          <p className="text-slate-500 text-sm mb-4">
-            This page was server-rendered. All formatting happened before the HTML was sent.
-          </p>
-          <div className="flex justify-center gap-6">
-            <Link href="/" className="text-blue-600 hover:text-blue-800 text-sm transition-colors">
-              Home
-            </Link>
-            <Link href="/demo" className="text-blue-600 hover:text-blue-800 text-sm transition-colors">
-              Interactive Demo
-            </Link>
-            <Link href="/docs" className="text-blue-600 hover:text-blue-800 text-sm transition-colors">
-              Documentation
-            </Link>
-          </div>
-        </div>
+        <p className="text-slate-500 text-sm">
+          This page was server-rendered. All formatting happened before the HTML was sent.
+        </p>
       </div>
+      <SiteFooter />
     </main>
   )
 }

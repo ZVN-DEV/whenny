@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { SiteHeader } from '../components/site-header'
+import { SiteFooter } from '../components/site-footer'
 import { useState } from 'react'
 import { trackCopy } from '@/lib/little-friend'
 
@@ -72,31 +74,18 @@ export default function DocsPage() {
 
   return (
     <main className="min-h-screen bg-white">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3 sm:gap-6">
-            <Link href="/" className="font-semibold text-slate-900">Whenny</Link>
-            <span className="text-xs sm:text-sm text-slate-400 hidden xs:inline">Documentation</span>
-          </div>
-          <div className="flex items-center gap-3 sm:gap-6">
-            <Link href="/demo" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">Demo</Link>
-            <Link href="/blog" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">Blog</Link>
-            <a href="https://github.com/ZVN-DEV/whenny" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">GitHub</a>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Mobile Navigation - Scrollable Chips */}
-      <div className="lg:hidden border-b border-slate-200 bg-slate-50 sticky top-[49px] sm:top-[57px] z-10">
+      <div className="lg:hidden border-b border-slate-200 bg-slate-50 sticky top-[57px] z-10">
         <div className="overflow-x-auto scrollbar-hide">
-          <div className="flex gap-2 px-4 py-3 min-w-max">
+          <div className="frame flex gap-2 py-3 min-w-max">
             {navItems.map((item) => (
               <button
                 key={item.section}
                 onClick={() => setActiveSection(item.section)}
                 aria-current={activeSection === item.section ? 'page' : undefined}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                   activeSection === item.section
                     ? 'bg-slate-900 text-white'
                     : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:bg-slate-50'
@@ -109,7 +98,7 @@ export default function DocsPage() {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div className="frame py-8 sm:py-12">
         <div className="flex gap-12">
           {/* Sidebar - Desktop only */}
           <nav className="w-56 flex-shrink-0 hidden lg:block">
@@ -143,7 +132,7 @@ export default function DocsPage() {
           </nav>
 
           {/* Content */}
-          <div className="flex-1 min-w-0 max-w-2xl">
+          <div className="flex-1 min-w-0">
             {activeSection === 'installation' && <InstallationSection />}
             {activeSection === 'upgrading' && <UpgradingSection />}
             {activeSection === 'quickstart' && <QuickStartSection />}
@@ -162,6 +151,7 @@ export default function DocsPage() {
           </div>
         </div>
       </div>
+      <SiteFooter />
     </main>
   )
 }
@@ -169,8 +159,8 @@ export default function DocsPage() {
 function NavSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="py-3">
-      <h3 className="text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-2">{title}</h3>
-      <div className="space-y-0.5">{children}</div>
+      <h3 className="text-sm font-medium text-slate-500 mb-2">{title}</h3>
+      <div className="space-y-1">{children}</div>
     </div>
   )
 }
@@ -181,9 +171,9 @@ function NavItem({ section, active, onClick, children }: { section: Section; act
     <button
       onClick={() => onClick(section)}
       aria-current={isActive ? 'page' : undefined}
-      className={`block w-full text-left px-3 py-1.5 text-sm rounded-md transition-colors ${
+      className={`block w-full text-left px-3 py-2 text-sm rounded-md transition-colors ${
         isActive ? 'bg-slate-100 text-slate-900 font-medium' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-      }`}
+                }`}
     >
       {children}
     </button>
@@ -194,9 +184,9 @@ function DocSection({ title, children, cli }: { title: string; children: React.R
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold text-slate-900">{title}</h1>
         {cli && (
-          <code className="px-3 py-1.5 bg-slate-900 text-green-400 text-xs rounded-lg font-mono">
+          <code className="px-3 py-2 bg-slate-900 text-green-400 text-xs rounded-lg font-mono">
             npx whenny add {cli}
           </code>
         )}
@@ -298,7 +288,7 @@ function InstallationSection() {
                 key={mod.name}
                 onClick={() => toggleModule(mod.name)}
                 disabled={mod.required}
-                className={`group p-3 rounded-lg border text-left transition-all ${
+                className={`group p-3 rounded-lg border text-left transition-colors ${
                   mod.required
                     ? 'bg-slate-100 border-slate-200 cursor-not-allowed opacity-60'
                     : selectedModules.includes(mod.name)
@@ -321,7 +311,7 @@ function InstallationSection() {
                   </div>
                   <code className="text-xs font-mono text-slate-700">{mod.name}</code>
                 </div>
-                <p className="mt-1 text-[10px] text-slate-500 leading-tight">{mod.description}</p>
+                <p className="mt-1 text-sm text-slate-500 leading-tight">{mod.description}</p>
               </button>
             ))}
           </div>
@@ -395,23 +385,23 @@ npx create-whenny update all --force`}</CodeBlock>
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">What&apos;s new in 1.1.0</h2>
       <ul className="space-y-2 text-slate-600 mb-6">
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-green-600 mt-1">+</span>
           <span>4 new locales (pt, it, ko, ar)</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-green-600 mt-1">+</span>
           <span>Temporal API support</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-green-600 mt-1">+</span>
           <span>Faster formatting (Intl.DateTimeFormat caching)</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-green-600 mt-1">+</span>
           <span>Minified builds (37% smaller)</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-green-600 mt-1">+</span>
           <span>MCP tool parameter validation</span>
         </li>
       </ul>
@@ -478,7 +468,7 @@ function CoreSection() {
   return (
     <DocSection title="The whenny() Function" cli="core">
       <p className="text-slate-600 mb-6">
-        The <code className="bg-slate-100 px-1.5 py-0.5 rounded text-sm font-mono">whenny()</code> function is your entry point for all date operations.
+        The <code className="bg-slate-100 px-2 py-1 rounded text-sm font-mono">whenny()</code> function is your entry point for all date operations.
       </p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Creating Instances</h2>
