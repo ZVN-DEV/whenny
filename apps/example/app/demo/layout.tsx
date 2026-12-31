@@ -16,6 +16,7 @@ export const metadata: Metadata = {
     title: 'Interactive Demo - Whenny Date Library',
     description: 'Try Whenny live! Interactive examples of smart formatting, relative time, duration formatting, countdown timers, and calendar helpers.',
     url: 'https://whenny.dev/demo',
+    images: ['/og-image.png'],
   },
 }
 

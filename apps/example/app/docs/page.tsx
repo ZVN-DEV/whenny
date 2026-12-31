@@ -1,22 +1,12 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
-import { trackCopy } from '@/lib/little-friend'
+import { CopyButton } from '../components/copy'
 
 type Section = 'installation' | 'upgrading' | 'quickstart' | 'core' | 'formatting' | 'relative' | 'smart' | 'compare' | 'duration' | 'timezone' | 'calendar' | 'natural' | 'react' | 'config' | 'cli'
 
 // Simple copyable code block - no syntax highlighting
 function CodeBlock({ children, title }: { children: string; title?: string }) {
-  const [copied, setCopied] = useState(false)
-
-  const copyToClipboard = async () => {
-    await navigator.clipboard.writeText(children)
-    trackCopy(children)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
   return (
     <div className="group relative my-4 rounded-lg overflow-hidden border border-slate-200 bg-slate-900">
       {title && (
@@ -24,31 +14,17 @@ function CodeBlock({ children, title }: { children: string; title?: string }) {
           <span className="text-xs font-medium text-slate-400">{title}</span>
         </div>
       )}
-      <div className="relative">
-        <pre className="p-4 overflow-x-auto text-sm leading-relaxed">
+      <div className="flex items-start">
+        <pre className="flex-1 min-w-0 p-4 overflow-x-auto text-sm leading-relaxed" tabIndex={0}>
           <code className="text-slate-100 font-mono whitespace-pre">{children}</code>
         </pre>
-        <button
-          onClick={copyToClipboard}
-          className="absolute top-3 right-3 p-2 rounded-md bg-slate-700 hover:bg-slate-600 transition-colors opacity-0 group-hover:opacity-100"
-          aria-label="Copy code"
-        >
-          {copied ? (
-            <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          ) : (
-            <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-          )}
-        </button>
+        <CopyButton text={children} className="copy-code" />
       </div>
     </div>
   )
 }
 
-// Navigation items for mobile chips
+// All sections are available from the compact topic selector.
 const navItems: { section: Section; label: string }[] = [
   { section: 'installation', label: 'Install' },
   { section: 'upgrading', label: 'Upgrading' },
@@ -68,52 +44,30 @@ const navItems: { section: Section; label: string }[] = [
 ]
 
 export default function DocsPage() {
-  const [activeSection, setActiveSection] = useState<Section>('installation')
+  const [activeSection, select] = useState<Section>('installation')
+
+  function setActiveSection(section: Section) {
+    select(section)
+    window.scrollTo(0, 0)
+  }
 
   return (
-    <main className="min-h-screen bg-white">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3 sm:gap-6">
-            <Link href="/" className="font-semibold text-slate-900">Whenny</Link>
-            <span className="text-xs sm:text-sm text-slate-400 hidden xs:inline">Documentation</span>
-          </div>
-          <div className="flex items-center gap-3 sm:gap-6">
-            <Link href="/demo" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">Demo</Link>
-            <Link href="/blog" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">Blog</Link>
-            <a href="https://github.com/ZVN-DEV/whenny" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">GitHub</a>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile Navigation - Scrollable Chips */}
-      <div className="lg:hidden border-b border-slate-200 bg-slate-50 sticky top-[49px] sm:top-[57px] z-10">
-        <div className="overflow-x-auto scrollbar-hide">
-          <div className="flex gap-2 px-4 py-3 min-w-max">
-            {navItems.map((item) => (
-              <button
-                key={item.section}
-                onClick={() => setActiveSection(item.section)}
-                aria-current={activeSection === item.section ? 'page' : undefined}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                  activeSection === item.section
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+    <main className="inner docs min-h-screen">
+      <label className="topics lg:hidden">
+        Docs
+        <select
+          value={activeSection}
+          onChange={event => setActiveSection(event.target.value as Section)}
+        >
+          {navItems.map(item => <option key={item.section} value={item.section}>{item.label}</option>)}
+        </select>
+      </label>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="flex gap-12">
           {/* Sidebar - Desktop only */}
           <nav className="w-56 flex-shrink-0 hidden lg:block">
-            <div className="sticky top-24 space-y-1">
+            <div className="sticky top-4 max-h-[calc(100vh-32px)] overflow-y-auto space-y-1">
               <NavSection title="Getting Started">
                 <NavItem section="installation" active={activeSection} onClick={setActiveSection}>Installation</NavItem>
                 <NavItem section="upgrading" active={activeSection} onClick={setActiveSection}>Upgrading</NavItem>
@@ -193,11 +147,11 @@ function NavItem({ section, active, onClick, children }: { section: Section; act
 function DocSection({ title, children, cli }: { title: string; children: React.ReactNode; cli?: string }) {
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap gap-4 items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
         {cli && (
           <code className="px-3 py-1.5 bg-slate-900 text-green-400 text-xs rounded-lg font-mono">
-            npx whenny add {cli}
+            npx create-whenny add {cli}
           </code>
         )}
       </div>
@@ -208,7 +162,6 @@ function DocSection({ title, children, cli }: { title: string; children: React.R
 
 function InstallationSection() {
   const [selectedModules, setSelectedModules] = useState<string[]>(['relative', 'smart'])
-  const [copied, setCopied] = useState(false)
 
   const modules = [
     { name: 'core', description: 'Core whenny() function (always included)', required: true },
@@ -221,6 +174,7 @@ function InstallationSection() {
     { name: 'transfer', description: 'Server/browser transfer protocol' },
     { name: 'natural', description: 'Natural language date parsing' },
     { name: 'react', description: 'React hooks (useRelativeTime, useCountdown)' },
+    { name: 'constants', description: 'Time zones, format patterns and constants' },
   ]
 
   const toggleModule = (name: string) => {
@@ -241,17 +195,8 @@ function InstallationSection() {
   }
 
   const addCommand = selectedModules.length === modules.length - 1
-    ? 'npx whenny add all'
-    : selectedModules.length === 0
-    ? 'npx whenny init'
-    : `npx whenny add ${selectedModules.join(' ')}`
-
-  const copyCommand = async () => {
-    await navigator.clipboard.writeText(addCommand)
-    trackCopy(addCommand)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
+    ? 'npx create-whenny add all'
+    : `npx create-whenny add ${selectedModules.join(' ')}`
 
   return (
     <DocSection title="Installation">
@@ -264,22 +209,9 @@ function InstallationSection() {
         {/* Step 1: Init */}
         <div className="mb-4">
           <p className="text-xs font-medium text-blue-800 mb-2">Step 1: Initialize</p>
-          <button
-            onClick={async () => {
-              await navigator.clipboard.writeText('npx whenny init')
-              trackCopy('npx whenny init')
-              setCopied(true)
-              setTimeout(() => setCopied(false), 2000)
-            }}
-            className="group w-full flex items-center justify-between px-4 py-3 bg-slate-900 rounded-lg text-left hover:bg-slate-800 transition-colors"
-          >
-            <code className="text-sm text-green-400 font-mono">npx whenny init</code>
-            <span className="text-slate-500 group-hover:text-slate-400">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-            </span>
-          </button>
+          <CopyButton className="doc-command" text="npx create-whenny init --minimal">
+            <code>npx create-whenny init --minimal</code>
+          </CopyButton>
         </div>
 
         {/* Step 2: Select modules */}
@@ -298,9 +230,10 @@ function InstallationSection() {
                 key={mod.name}
                 onClick={() => toggleModule(mod.name)}
                 disabled={mod.required}
+                aria-pressed={mod.required || selectedModules.includes(mod.name)}
                 className={`group p-3 rounded-lg border text-left transition-all ${
                   mod.required
-                    ? 'bg-slate-100 border-slate-200 cursor-not-allowed opacity-60'
+                    ? 'bg-slate-100 border-slate-200 cursor-not-allowed'
                     : selectedModules.includes(mod.name)
                     ? 'bg-blue-100 border-blue-300 hover:bg-blue-200'
                     : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
@@ -321,33 +254,19 @@ function InstallationSection() {
                   </div>
                   <code className="text-xs font-mono text-slate-700">{mod.name}</code>
                 </div>
-                <p className="mt-1 text-[10px] text-slate-500 leading-tight">{mod.description}</p>
+                <p className="mt-1 text-xs text-slate-500 leading-tight">{mod.description}</p>
               </button>
             ))}
           </div>
         </div>
 
         {/* Generated command */}
-        <div>
+        {selectedModules.length > 0 && <div>
           <p className="text-xs font-medium text-blue-800 mb-2">Step 3: Run this command</p>
-          <button
-            onClick={copyCommand}
-            className="group w-full flex items-center justify-between px-4 py-3 bg-slate-900 rounded-lg text-left hover:bg-slate-800 transition-colors"
-          >
-            <code className="text-sm text-green-400 font-mono">{addCommand}</code>
-            <span className={`transition-colors ${copied ? 'text-green-400' : 'text-slate-500 group-hover:text-slate-400'}`}>
-              {copied ? (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              ) : (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-              )}
-            </span>
-          </button>
-        </div>
+          <CopyButton className="doc-command" text={addCommand}>
+            <code>{addCommand}</code>
+          </CopyButton>
+        </div>}
       </div>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Alternative: npm package</h2>
@@ -428,11 +347,13 @@ function QuickStartSection() {
       <CodeBlock>{`import { whenny } from 'whenny'
 
 // Datewind - like Tailwind for dates
+const date = new Date(2024, 0, 15, 15, 45)
+
 whenny(date).xs        // "1/15"
 whenny(date).sm        // "Jan 15"
 whenny(date).md        // "Jan 15, 2024"
 whenny(date).lg        // "January 15th, 2024"
-whenny(date).xl        // "Wednesday, January 15th, 2024"
+whenny(date).xl        // "Monday, January 15th, 2024"
 
 // Utility formats
 whenny(date).clock     // "3:45 PM"
@@ -453,9 +374,9 @@ whenny(futureDate).relative()        // "in 3 days"`}</CodeBlock>
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Custom Patterns</h2>
       <CodeBlock>{`// Moment.js-style patterns when you need them
 whenny(date).format('YYYY-MM-DD')          // "2024-01-15"
-whenny(date).format('dddd, MMMM Do')       // "Wednesday, January 15th"
+whenny(date).format('dddd, MMMM Do')       // "Monday, January 15th"
 whenny(date).format('h:mm A')              // "3:45 PM"
-whenny(date).format('[Today is] dddd')     // "Today is Wednesday"`}</CodeBlock>
+whenny(date).format('[Today is] dddd')     // "Today is Monday"`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">React Hooks</h2>
       <CodeBlock>{`import { useRelativeTime, useCountdown } from 'whenny-react'
@@ -497,14 +418,14 @@ localNow()                            // Current local time
 inZone('America/New_York')            // Current time in specific zone`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Style Properties</h2>
-      <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z')
+      <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z').inZone('UTC')
 
 // T-shirt sizes (configurable)
 date.xs         // "1/15"
 date.sm         // "Jan 15"
 date.md         // "Jan 15, 2024"
 date.lg         // "January 15th, 2024"
-date.xl         // "Wednesday, January 15th, 2024"
+date.xl         // "Monday, January 15th, 2024"
 
 // Utility formats
 date.clock      // "3:30 PM"
@@ -512,7 +433,7 @@ date.sortable   // "2024-01-15"
 date.log        // "2024-01-15 15:30:00"`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Formatting Methods</h2>
-      <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z')
+      <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z').inZone('UTC')
 
 date.smart()                          // Context-aware format
 date.relative()                       // Relative to now
@@ -545,14 +466,14 @@ function FormattingSection() {
       <p className="text-slate-600 mb-3">
         Like Tailwind for dates. Configure once, use everywhere with simple properties.
       </p>
-      <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z')
+      <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z').inZone('UTC')
 
 // T-shirt sizes - no format strings needed
 date.xs         // "1/15"
 date.sm         // "Jan 15"
 date.md         // "Jan 15, 2024"
 date.lg         // "January 15th, 2024"
-date.xl         // "Wednesday, January 15th, 2024"
+date.xl         // "Monday, January 15th, 2024"
 
 // Utility formats
 date.clock      // "3:30 PM"
@@ -580,9 +501,9 @@ whenny(date).md  // "15 Jan 2024"`}</CodeBlock>
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Pattern Syntax (Moment.js-style)</h2>
       <CodeBlock>{`// Custom format patterns when you need them
 date.format('YYYY-MM-DD')           // "2024-01-15"
-date.format('dddd, MMMM Do')        // "Wednesday, January 15th"
+date.format('dddd, MMMM Do')        // "Monday, January 15th"
 date.format('h:mm A')               // "3:30 PM"
-date.format('[Today is] dddd')      // "Today is Wednesday"
+date.format('[Today is] dddd')      // "Today is Monday"
 date.format('MMM Do, YYYY')         // "Jan 15th, 2024"`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Presets</h2>
@@ -1084,17 +1005,17 @@ function CLISection() {
       <p className="text-slate-600 mb-6">The Whenny CLI lets you add modules directly to your project (shadcn style).</p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Initialize</h2>
-      <CodeBlock>{`npx whenny init
+      <CodeBlock>{`npx create-whenny init
 
 # Options
-npx whenny init --minimal    # Just core, nothing else
-npx whenny init --full       # Everything included
-npx whenny init -y           # Skip prompts, use defaults`}</CodeBlock>
+npx create-whenny init --minimal    # Just core, nothing else
+npx create-whenny init --full       # Everything included
+npx create-whenny init -y           # Skip prompts, use defaults`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Add Modules</h2>
-      <CodeBlock>{`npx whenny add relative
-npx whenny add smart timezone
-npx whenny add all`}</CodeBlock>
+      <CodeBlock>{`npx create-whenny add relative
+npx create-whenny add smart timezone
+npx create-whenny add all`}</CodeBlock>
     </DocSection>
   )
 }

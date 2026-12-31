@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { LITTLE_FRIEND_ENABLED, LITTLE_FRIEND_SITE_KEY } from '@/lib/little-friend'
 import LittleFriendEvents from './little-friend'
+import { SiteFooter, SiteHeader } from './components/site-frame'
 import './globals.css'
+import './reading.css'
 
 const title = 'Whenny - The Modern TypeScript Date Library for the AI Era'
 const description = 'A modern date library that makes dates just work. Zero-config timezone handling, AI-friendly API, shadcn-style code ownership. The friendly alternative to Moment.js, Day.js, and date-fns for TypeScript developers.'
@@ -122,6 +124,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -150,9 +153,11 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <div id="main-content">
+        <SiteHeader />
+        <div id="main-content" tabIndex={-1}>
           {children}
         </div>
+        <SiteFooter />
       </body>
     </html>
   )

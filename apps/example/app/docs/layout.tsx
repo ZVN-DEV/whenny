@@ -17,6 +17,7 @@ export const metadata: Metadata = {
     title: 'Documentation - Whenny Date Library',
     description: 'Complete documentation for Whenny. Learn formatting, relative time, timezones, React hooks, and more.',
     url: 'https://whenny.dev/docs',
+    images: ['/og-image.png'],
   },
 }
 

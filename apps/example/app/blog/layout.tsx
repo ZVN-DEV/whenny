@@ -15,6 +15,7 @@ export const metadata: Metadata = {
     title: 'Blog - Whenny Date Library',
     description: 'Thoughts on dates, timezones, AI-friendly APIs, and building developer tools.',
     url: 'https://whenny.dev/blog',
+    images: ['/og-image.png'],
   },
 }
 

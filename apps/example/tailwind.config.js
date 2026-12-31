@@ -17,6 +17,16 @@ module.exports = {
     },
     extend: {
       colors: {
+        slate: {
+          50: "#f7f4e6", 100: "#efeada", 200: "#c4c6be", 300: "#9aa4a6",
+          400: "#526476", 500: "#48596c", 600: "#394c5d", 700: "#32485e",
+          800: "#263c53", 900: "#19293a", 950: "#12202f",
+        },
+        blue: {
+          50: "#eaf7ff", 100: "#c7eaff", 200: "#acdeff", 300: "#579bc9",
+          500: "#3268ce", 600: "#2255c6", 700: "#214c99",
+          800: "#1f416e", 900: "#19293a",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

@@ -20,16 +20,7 @@ export default function BlogPostPage() {
 
   if (!post) {
     return (
-      <main className="min-h-screen bg-white">
-        <header className="border-b border-slate-200 bg-white/90 backdrop-blur-sm sticky top-0 z-10">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
-            <Link href="/" className="font-semibold text-slate-900">Whenny</Link>
-            <div className="flex items-center gap-3 sm:gap-6">
-              <Link href="/blog" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900">Blog</Link>
-              <Link href="/docs" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900">Docs</Link>
-            </div>
-          </div>
-        </header>
+      <main className="inner blog min-h-screen">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 text-center">
           <h1 className="text-2xl font-bold text-slate-900 mb-4">Post Not Found</h1>
           <p className="text-slate-600 mb-8">This post doesn't exist or hasn't been published yet.</p>
@@ -42,22 +33,7 @@ export default function BlogPostPage() {
   }
 
   return (
-    <main className="min-h-screen bg-white">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3 sm:gap-6">
-            <Link href="/" className="font-semibold text-slate-900">Whenny</Link>
-            <Link href="/blog" className="text-xs sm:text-sm text-slate-400 hover:text-slate-600">Blog</Link>
-          </div>
-          <div className="flex items-center gap-3 sm:gap-6">
-            <Link href="/demo" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">Demo</Link>
-            <Link href="/docs" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">Docs</Link>
-            <a href="https://github.com/ZVN-DEV/whenny" className="text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-colors">GitHub</a>
-          </div>
-        </div>
-      </header>
-
+    <main className="inner blog min-h-screen">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         {/* Back link */}
         <Link href="/blog" className="text-sm text-slate-500 hover:text-slate-700 mb-8 inline-block">
@@ -73,12 +49,12 @@ export default function BlogPostPage() {
 
           {/* Author and meta */}
           <div className="flex items-center gap-4 pb-6 border-b border-slate-200">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-semibold text-sm">
+            <div className="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center text-white font-semibold text-sm">
               {post.author.charAt(0)}
             </div>
             <div>
               <p className="font-medium text-slate-900">{post.author}</p>
-              <div className="flex items-center gap-2 text-sm text-slate-500">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
                 <time dateTime={post.publishDate}>
                   {whenny(new Date(post.publishDate + 'T12:00:00')).lg}
                 </time>
@@ -89,7 +65,7 @@ export default function BlogPostPage() {
           </div>
 
           {/* Tags */}
-          <div className="flex gap-2 mt-6">
+          <div className="flex flex-wrap gap-2 mt-6">
             {post.tags.map((tag) => (
               <span
                 key={tag}
@@ -102,7 +78,7 @@ export default function BlogPostPage() {
         </header>
 
         {/* Content */}
-        <div className="prose prose-lg prose-slate max-w-none prose-headings:font-semibold prose-h2:text-2xl prose-h2:mt-10 prose-h2:mb-5 prose-h3:text-xl prose-h3:mt-8 prose-h3:mb-4 prose-p:text-slate-600 prose-p:leading-relaxed prose-p:mb-6 prose-a:text-blue-600 prose-a:no-underline hover:prose-a:underline prose-strong:text-slate-900 prose-code:text-sm prose-code:bg-slate-100 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:before:content-none prose-code:after:content-none prose-pre:bg-slate-900 prose-pre:text-slate-100 prose-pre:my-6 prose-li:mb-2">
+        <div className="article-body">
           <ReactMarkdown
             rehypePlugins={[rehypeSanitize]}
             components={{
