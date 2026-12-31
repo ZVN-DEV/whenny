@@ -31,7 +31,7 @@ export async function diff(moduleName: string): Promise<void> {
   const installed = await fs.readFile(filePath, 'utf-8')
 
   // Get latest template
-  const latest = getModuleTemplate(moduleName)
+  const latest = getModuleTemplate(moduleName, whennyPath)
   if (!latest) {
     console.log(chalk.red(`  Unknown module: ${moduleName}`))
     return

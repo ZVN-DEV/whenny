@@ -2,6 +2,16 @@
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["**/.env.*local"],
   "tasks": {
+    "create-whenny#build": {
+      "dependsOn": ["whenny#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/whenny/src/core/zoned.ts",
+        "$TURBO_ROOT$/packages/whenny/src/core/operations.ts",
+        "$TURBO_ROOT$/packages/whenny/src/calendar/business.ts"
+      ],
+      "outputs": ["dist/**"]
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
@@ -11,8 +21,9 @@
       "persistent": true
     },
     "test": {
+      "env": ["TZ"],
       "dependsOn": ["build"],
-      "outputs": ["coverage/**"]
+      "outputs": []
     },
     "test:watch": {
       "cache": false,
@@ -25,6 +36,10 @@
     },
     "typecheck": {
       "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "create-whenny#typecheck": {
+      "dependsOn": ["whenny#build"],
       "outputs": []
     },
     "clean": {

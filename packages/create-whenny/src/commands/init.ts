@@ -134,7 +134,7 @@ export async function init(options: InitOptions): Promise<void> {
 
     // Write config file
     spinner.text = 'Creating whenny.config.ts...'
-    await fs.writeFile(configPath, getConfigTemplate())
+    await fs.writeFile(configPath, getConfigTemplate(fullPath))
 
     // Write core module (always included)
     spinner.text = 'Adding core module...'
@@ -170,7 +170,8 @@ export async function init(options: InitOptions): Promise<void> {
     console.log()
     console.log(chalk.bold('  Usage:'))
     console.log()
-    console.log(chalk.cyan(`    import { whenny } from '${targetPath.replace('src/', '@/')}'`))
+    const modulePath = path.posix.join(relativePath.split(path.sep).join('/'), 'index.js')
+    console.log(chalk.cyan(`    import { whenny } from ${JSON.stringify('./' + modulePath)}`))
     console.log()
     console.log(chalk.cyan(`    whenny(date).smart()     // "5 minutes ago"`))
     console.log(chalk.cyan(`    whenny(date).relative()  // "5 minutes ago"`))
@@ -186,7 +187,7 @@ export async function init(options: InitOptions): Promise<void> {
 }
 
 async function writeModule(name: string, targetPath: string): Promise<void> {
-  const template = getModuleTemplate(name)
+  const template = getModuleTemplate(name, targetPath)
   if (!template) {
     throw new Error(`Unknown module: ${name}`)
   }

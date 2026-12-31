@@ -19,6 +19,16 @@ export async function detectWhennyPath(cwd: string): Promise<string | null> {
     return null
   }
 
+  // Read the generated type import without executing project code.
+  const source = await fs.readFile(configPath, 'utf8')
+  const match = source.match(/from\s+['"](\.(?:\/[^'"]*)?)\/core\.js['"]/)
+  if (match) {
+    const dir = path.relative(cwd, path.resolve(cwd, match[1])) || '.'
+    if (!dir.startsWith('..') && !path.isAbsolute(dir) && await fs.pathExists(path.join(cwd, dir, 'core.ts'))) {
+      return dir
+    }
+  }
+
   // Common paths to check
   const paths = [
     'src/lib/whenny',

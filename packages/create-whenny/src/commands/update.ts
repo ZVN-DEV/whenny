@@ -194,7 +194,7 @@ export async function update(
     const localContent = await fs.readFile(filePath, 'utf-8')
 
     // Get the latest template
-    const latestContent = getModuleTemplate(moduleName)
+    const latestContent = getModuleTemplate(moduleName, fullPath)
     if (!latestContent) {
       console.log(chalk.gray(`  - ${moduleName}: no template found, skipping`))
       skipped++

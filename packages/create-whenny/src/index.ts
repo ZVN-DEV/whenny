@@ -17,12 +17,13 @@ import { update } from './commands/update.js'
 import { testInstall } from './commands/test-install.js'
 import { mcp } from './commands/mcp.js'
 
+declare const __CLI_VERSION__: string
 const program = new Command()
 
 program
   .name('whenny')
   .description('Add Whenny date utilities to your project')
-  .version('1.0.0')
+  .version(__CLI_VERSION__)
 
 program
   .command('init')

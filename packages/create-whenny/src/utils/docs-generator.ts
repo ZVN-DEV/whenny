@@ -52,7 +52,7 @@ d1.day    // 15
 // whenny.config.ts
 {
   locale: 'en-US',           // Default locale for formatting
-  defaultTimezone: 'UTC',    // Default timezone
+  defaultTimezone: 'local',  // Use your runtime's local zone, or set an IANA zone
   formats: {
     presets: {
       short: '{monthShort} {day}',
@@ -300,6 +300,11 @@ isThisMonth('2024-01-15')
 isWeekend('2024-01-13')                 // true (Saturday)
 isWeekday('2024-01-15')                 // true (Monday)
 isBusinessDay('2024-01-15')             // true (configurable)
+calendar.nextBusinessDay(new Date(2026, 1, 6)) // Monday with the default calendar
+calendar.previousBusinessDay(date)
+calendar.addBusinessDays(date, 5)
+calendar.subtractBusinessDays(date, 3)
+calendar.businessDaysBetween(start, end) // Includes both dates
 
 // Past/future checks
 isPast('2020-01-01')                    // true
@@ -328,6 +333,7 @@ daysSince('2024-01-01')                 // days since New Year
   calendar: {
     weekStartsOn: 'sunday',  // or 'monday'
     businessDays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
+    holidays: ['2027-01-01'],
   },
 }
 \`\`\``,
@@ -648,7 +654,9 @@ See module-specific configuration sections above for details.
  * Write the documentation file
  */
 export async function writeDocsFile(targetPath: string, modules: string[]): Promise<void> {
-  const content = generateDocsContent(modules)
+  const modulePath = path.relative(process.cwd(), targetPath).split(path.sep).join('/')
+  const content = generateDocsContent(modules).replaceAll("'@/lib/whenny'", () =>
+    JSON.stringify('./' + path.posix.join(modulePath, 'index.js')))
   const docsPath = path.join(path.dirname(targetPath), 'Whenny-Dates-Agents.md')
   await fs.writeFile(docsPath, content)
 }

@@ -1,314 +1,79 @@
-/**
- * MCP Command
- *
- * Start the Whenny MCP server for AI assistant integration.
- * This allows Claude and other AI assistants to use Whenny functions.
- */
+import { createInterface } from 'node:readline'
+import { executeMcpTool, getMcpTools } from 'whenny'
 
-import readline from 'readline'
+declare const __CLI_VERSION__: string
 
-// Import the MCP tools from whenny package
-// Note: We dynamically import to avoid bundling issues
-async function getMcpModule() {
-  try {
-    const whenny = await import('whenny')
-    return {
-      mcpManifest: whenny.mcpManifest,
-      getMcpTools: whenny.getMcpTools,
-      executeMcpTool: whenny.executeMcpTool,
+const protocols = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
+const tools = getMcpTools().map(({ name, description, parameters }) => ({
+  name, description, inputSchema: parameters,
+}))
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function failure(id: string | number | null, code: number, message: string) {
+  return { jsonrpc: '2.0', id, error: { code, message } }
+}
+
+function handle(request: unknown) {
+  if (!isObject(request) || request.jsonrpc !== '2.0' || typeof request.method !== 'string') {
+    return failure(null, -32600, 'Invalid request')
+  }
+  const { id, method, params } = request
+  if (id === undefined) return // Notifications never receive a response.
+  if (typeof id !== 'string' && typeof id !== 'number') {
+    return failure(null, -32600, 'Invalid request id')
+  }
+  const reply = (result: unknown) => ({ jsonrpc: '2.0', id, result })
+  switch (method) {
+    case 'initialize': {
+      const version = isObject(params) ? params.protocolVersion : undefined
+      return reply({
+        protocolVersion: typeof version === 'string' && protocols.includes(version) ? version : protocols[0],
+        serverInfo: { name: 'whenny', version: __CLI_VERSION__ },
+        capabilities: { tools: {} },
+      })
     }
-  } catch {
-    // Fallback: Define tools inline if whenny package not available
-    return getFallbackMcp()
-  }
-}
-
-function getFallbackMcp() {
-  const { whenny, relative, smart, compare, duration, calendar, createTransfer } = require('whenny')
-
-  const tools = [
-    {
-      name: 'whenny',
-      description: 'Create a Whenny date instance for formatting',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          date: { type: 'string', description: 'Date string, ISO format, or timestamp' },
-          timezone: { type: 'string', description: 'Optional timezone' },
-        },
-        required: ['date'],
-      },
-    },
-    {
-      name: 'format_smart',
-      description: 'Smart format a date based on distance (just now, 5 min ago, Yesterday, etc.)',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          date: { type: 'string', description: 'Date to format' },
-        },
-        required: ['date'],
-      },
-    },
-    {
-      name: 'format_relative',
-      description: 'Format a date as relative time (5 minutes ago, in 3 days)',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          date: { type: 'string', description: 'Date to format' },
-        },
-        required: ['date'],
-      },
-    },
-    {
-      name: 'format_duration',
-      description: 'Format a duration in seconds',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          seconds: { type: 'number', description: 'Duration in seconds' },
-          style: { type: 'string', enum: ['long', 'compact', 'clock', 'human'] },
-        },
-        required: ['seconds'],
-      },
-    },
-    {
-      name: 'compare_dates',
-      description: 'Compare two dates',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          dateA: { type: 'string' },
-          dateB: { type: 'string' },
-        },
-        required: ['dateA', 'dateB'],
-      },
-    },
-    {
-      name: 'calendar_check',
-      description: 'Check calendar properties (isToday, isWeekend, etc.)',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          date: { type: 'string' },
-          check: { type: 'string', enum: ['isToday', 'isYesterday', 'isTomorrow', 'isWeekend', 'isWeekday', 'isPast', 'isFuture'] },
-        },
-        required: ['date', 'check'],
-      },
-    },
-  ]
-
-  const executeTool = (name: string, args: Record<string, unknown>) => {
-    switch (name) {
-      case 'whenny':
-        return whenny(args.date as string).toISO()
-      case 'format_smart':
-        return smart(args.date as string)
-      case 'format_relative':
-        return relative(args.date as string)
-      case 'format_duration': {
-        const d = duration(args.seconds as number)
-        const style = (args.style as string) || 'compact'
-        switch (style) {
-          case 'long': return d.long()
-          case 'compact': return d.compact()
-          case 'clock': return d.clock()
-          case 'human': return d.human()
-          default: return d.compact()
-        }
+    case 'ping':
+      return reply({})
+    case 'tools/list':
+      return reply({ tools })
+    case 'tools/call': {
+      if (!isObject(params) || typeof params.name !== 'string' || !tools.some(t => t.name === params.name)) {
+        return failure(id, -32602, 'Unknown tool')
       }
-      case 'compare_dates':
-        return compare(args.dateA as string, args.dateB as string).smart()
-      case 'calendar_check': {
-        const check = args.check as string
-        switch (check) {
-          case 'isToday': return calendar.isToday(args.date as string)
-          case 'isYesterday': return calendar.isYesterday(args.date as string)
-          case 'isTomorrow': return calendar.isTomorrow(args.date as string)
-          case 'isWeekend': return calendar.isWeekend(args.date as string)
-          case 'isWeekday': return calendar.isWeekday(args.date as string)
-          case 'isPast': return calendar.isPast(args.date as string)
-          case 'isFuture': return calendar.isFuture(args.date as string)
-          default: return false
-        }
+      if (params.arguments !== undefined && !isObject(params.arguments)) {
+        return failure(id, -32602, 'Expected an arguments object')
       }
-      default:
-        throw new Error(`Unknown tool: ${name}`)
+      try {
+        const result = executeMcpTool(params.name, params.arguments ?? {})
+        if (isObject(result) && typeof result.error === 'string') {
+          return reply({ isError: true, content: [{ type: 'text', text: result.error }] })
+        }
+        const text = typeof result === 'string' ? result : JSON.stringify(result ?? null)
+        return reply({ content: [{ type: 'text', text }] })
+      } catch (error) {
+        const text = error instanceof Error ? error.message : 'Tool execution failed'
+        return reply({ isError: true, content: [{ type: 'text', text }] })
+      }
     }
-  }
-
-  return {
-    mcpManifest: { name: 'whenny', version: '1.0.0', tools },
-    getMcpTools: () => tools,
-    executeMcpTool: executeTool,
+    default:
+      return failure(id, -32601, 'Method not found')
   }
 }
 
-interface JsonRpcRequest {
-  jsonrpc: '2.0'
-  id: string | number
-  method: string
-  params?: Record<string, unknown>
-}
-
-interface JsonRpcResponse {
-  jsonrpc: '2.0'
-  id: string | number | null
-  result?: unknown
-  error?: {
-    code: number
-    message: string
-    data?: unknown
-  }
-}
-
-export async function mcp(): Promise<void> {
-  const mcpModule = await getMcpModule()
-
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: false,
-  })
-
-  function send(response: JsonRpcResponse) {
-    const json = JSON.stringify(response)
-    process.stdout.write(`Content-Length: ${Buffer.byteLength(json)}\r\n\r\n${json}`)
-  }
-
-  function handleRequest(request: JsonRpcRequest): JsonRpcResponse {
-    const { id, method, params } = request
-
+export function mcp(): void {
+  const lines = createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity })
+  lines.on('line', line => {
+    let request: unknown
     try {
-      switch (method) {
-        case 'initialize':
-          return {
-            jsonrpc: '2.0',
-            id,
-            result: {
-              protocolVersion: '2024-11-05',
-              serverInfo: {
-                name: 'whenny',
-                version: '1.0.7',
-              },
-              capabilities: {
-                tools: {},
-              },
-            },
-          }
-
-        case 'tools/list':
-          return {
-            jsonrpc: '2.0',
-            id,
-            result: {
-              tools: mcpModule.getMcpTools().map((tool: { name: string; description: string; parameters?: unknown; inputSchema?: unknown }) => ({
-                name: tool.name,
-                description: tool.description,
-                inputSchema: tool.inputSchema || tool.parameters || {
-                  type: 'object',
-                  properties: {},
-                },
-              })),
-            },
-          }
-
-        case 'tools/call': {
-          const toolName = (params as { name: string }).name
-          const toolArgs = (params as { arguments?: Record<string, unknown> }).arguments || {}
-
-          try {
-            const result = mcpModule.executeMcpTool(toolName, toolArgs)
-            return {
-              jsonrpc: '2.0',
-              id,
-              result: {
-                content: [
-                  {
-                    type: 'text',
-                    text: typeof result === 'string' ? result : JSON.stringify(result),
-                  },
-                ],
-              },
-            }
-          } catch (err) {
-            return {
-              jsonrpc: '2.0',
-              id,
-              result: {
-                content: [
-                  {
-                    type: 'text',
-                    text: `Error: ${err instanceof Error ? err.message : String(err)}`,
-                  },
-                ],
-                isError: true,
-              },
-            }
-          }
-        }
-
-        case 'notifications/initialized':
-          // Client acknowledged initialization, no response needed
-          return { jsonrpc: '2.0', id, result: {} }
-
-        default:
-          return {
-            jsonrpc: '2.0',
-            id,
-            error: {
-              code: -32601,
-              message: `Method not found: ${method}`,
-            },
-          }
-      }
-    } catch (err) {
-      return {
-        jsonrpc: '2.0',
-        id,
-        error: {
-          code: -32603,
-          message: err instanceof Error ? err.message : 'Internal error',
-        },
-      }
+      request = JSON.parse(line)
+    } catch {
+      process.stdout.write(JSON.stringify(failure(null, -32700, 'Parse error')) + '\n')
+      return
     }
-  }
-
-  let buffer = ''
-
-  rl.on('line', (line) => {
-    buffer += line + '\n'
-
-    // Check for complete message (Content-Length header + JSON body)
-    const headerMatch = buffer.match(/Content-Length: (\d+)\r?\n\r?\n/)
-    if (headerMatch) {
-      const contentLength = parseInt(headerMatch[1], 10)
-      const headerEnd = buffer.indexOf('\r\n\r\n') + 4
-      const actualHeaderEnd = headerEnd >= 4 ? headerEnd : buffer.indexOf('\n\n') + 2
-      const body = buffer.slice(actualHeaderEnd)
-
-      if (body.length >= contentLength) {
-        try {
-          const jsonBody = body.slice(0, contentLength)
-          const request = JSON.parse(jsonBody) as JsonRpcRequest
-          const response = handleRequest(request)
-          send(response)
-        } catch (err) {
-          send({
-            jsonrpc: '2.0',
-            id: null,
-            error: {
-              code: -32700,
-              message: 'Parse error',
-            },
-          })
-        }
-        buffer = body.slice(contentLength)
-      }
-    }
+    const response = handle(request)
+    if (response) process.stdout.write(JSON.stringify(response) + '\n')
   })
-
-  // Keep the process running
-  process.stdin.resume()
 }

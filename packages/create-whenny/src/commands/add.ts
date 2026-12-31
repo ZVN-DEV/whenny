@@ -101,20 +101,14 @@ export async function add(
   const originalModules = [...modules]
   modules = resolveAllDependencies(modules)
 
-  // Show which dependencies will be added
-  const addedDeps = modules.filter(m => !originalModules.includes(m))
-  if (addedDeps.length > 0) {
-    console.log(chalk.cyan(`  Adding dependencies: ${addedDeps.join(', ')}`))
-  }
-
   // Detect whenny path
   let targetPath: string | undefined = options.path
   if (!targetPath) {
     targetPath = await detectWhennyPath(cwd) ?? undefined
   }
 
-  if (!targetPath) {
-    console.log(chalk.yellow('  Whenny not initialized. Run `npx whenny init` first.'))
+  if (!targetPath || !(await fs.pathExists(path.join(cwd, 'whenny.config.ts')))) {
+    console.log(chalk.yellow('  Whenny not initialized. Run `npx create-whenny init` first.'))
     return
   }
 
@@ -132,6 +126,10 @@ export async function add(
   try {
     // Ensure directory exists
     await fs.ensureDir(fullPath)
+
+    // Adding a module must not replace an existing customized dependency.
+    modules = modules.filter(name => originalModules.includes(name) ||
+      !fs.existsSync(path.join(fullPath, name + '.ts')))
 
     // Check for existing files
     const existing: string[] = []
@@ -175,7 +173,7 @@ export async function add(
 
     for (const moduleName of modules) {
       spinner.text = `Adding ${moduleName}...`
-      const template = getModuleTemplate(moduleName)
+      const template = getModuleTemplate(moduleName, fullPath)
       if (!template) {
         spinner.warn(`Skipping unknown module: ${moduleName}`)
         continue

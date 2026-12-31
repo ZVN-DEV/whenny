@@ -4,6 +4,12 @@
  * Module templates that are copied to user projects.
  */
 
+import path from 'node:path'
+
+declare const __ZONE_SOURCE__: string
+declare const __OPERATIONS_SOURCE__: string
+declare const __BUSINESS_SOURCE__: string
+
 export interface ModuleInfo {
   name: string
   description: string
@@ -67,10 +73,15 @@ export const MODULES: ModuleInfo[] = [
   },
 ]
 
-export function getModuleTemplate(name: string): string | null {
+function localImport(from: string, to: string): string {
+  const relative = path.relative(from, to).split(path.sep).join('/')
+  return JSON.stringify(relative.startsWith('../') ? relative : './' + relative)
+}
+
+export function getModuleTemplate(name: string, directory = 'src/lib/whenny'): string | null {
   switch (name) {
     case 'core':
-      return CORE_TEMPLATE
+      return CORE_TEMPLATE.replace('__CONFIG__', () => localImport(directory, 'whenny.config.js'))
     case 'relative':
       return RELATIVE_TEMPLATE
     case 'smart':
@@ -96,8 +107,8 @@ export function getModuleTemplate(name: string): string | null {
   }
 }
 
-export function getConfigTemplate(): string {
-  return CONFIG_TEMPLATE
+export function getConfigTemplate(directory = 'src/lib/whenny'): string {
+  return CONFIG_TEMPLATE.replace('__CORE__', () => localImport('.', path.join(directory, 'core.js')))
 }
 
 // ============================================================================
@@ -111,15 +122,15 @@ const CONFIG_TEMPLATE = `/**
  * @see https://whenny.dev/docs/config
  */
 
-import type { WhennyConfig } from './src/lib/whenny/core.js'
+import type { WhennyUserConfig } from __CORE__
 
-const config: Partial<WhennyConfig> = {
+const config: WhennyUserConfig = {
   // ─────────────────────────────────────────────────────────
   // LOCALE & DEFAULTS
   // ─────────────────────────────────────────────────────────
 
   locale: 'en-US',
-  defaultTimezone: 'UTC',
+  defaultTimezone: 'local',
 
   // ─────────────────────────────────────────────────────────
   // RELATIVE TIME
@@ -224,7 +235,9 @@ const CORE_TEMPLATE = `/**
 // TYPES
 // ============================================================================
 
-export type DateInput = Date | string | number
+export type DateInput = Date | string | number | Whenny
+export const weekdayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+export type DayOfWeek = typeof weekdayNames[number]
 
 export type Timezone = string
 
@@ -271,12 +284,12 @@ export interface WhennyConfig {
   }
   smart: {
     buckets: Array<{
-      within?: 'minute' | 'hour' | 'today' | 'yesterday' | 'week' | 'month' | 'year'
+      within?: number | 'minute' | 'hour' | 'today' | 'yesterday' | 'tomorrow' | 'week' | 'month' | 'year'
       older?: boolean
       show: string
     }>
     futureBuckets?: Array<{
-      within?: 'minute' | 'hour' | 'today' | 'yesterday' | 'week' | 'month' | 'year'
+      within?: number | 'minute' | 'hour' | 'today' | 'yesterday' | 'tomorrow' | 'week' | 'month' | 'year'
       older?: boolean
       show: string
     }>
@@ -314,8 +327,9 @@ export interface WhennyConfig {
     hour12: boolean
   }
   calendar: {
-    weekStartsOn: 'sunday' | 'monday'
-    businessDays: string[]
+    weekStartsOn: DayOfWeek
+    businessDays: DayOfWeek[]
+    holidays?: string[]
   }
   natural: {
     morning: number
@@ -340,7 +354,7 @@ export interface WhennyConfig {
 
 const defaultConfig: WhennyConfig = {
   locale: 'en-US',
-  defaultTimezone: 'UTC',
+  defaultTimezone: 'local',
   relative: {
     justNow: 'just now',
     secondsAgo: (n) => \`\${n} second\${n === 1 ? '' : 's'} ago\`,
@@ -375,6 +389,15 @@ const defaultConfig: WhennyConfig = {
       { within: 'hour', show: 'relative' },
       { within: 'today', show: '{time}' },
       { within: 'yesterday', show: 'Yesterday at {time}' },
+      { within: 'week', show: '{weekday} at {time}' },
+      { within: 'year', show: '{monthShort} {day}' },
+      { older: true, show: '{monthShort} {day}, {year}' },
+    ],
+    futureBuckets: [
+      { within: 'minute', show: 'now' },
+      { within: 'hour', show: 'relative' },
+      { within: 'today', show: 'today at {time}' },
+      { within: 'tomorrow', show: 'tomorrow at {time}' },
       { within: 'week', show: '{weekday} at {time}' },
       { within: 'year', show: '{monthShort} {day}' },
       { older: true, show: '{monthShort} {day}, {year}' },
@@ -432,33 +455,41 @@ const defaultConfig: WhennyConfig = {
   },
 }
 
-// Try to load user config
-let userConfig: Partial<WhennyConfig> = {}
-try {
-  // @ts-ignore - Dynamic import of user config
-  const imported = await import('../../../whenny.config.js')
-  userConfig = imported.default || {}
-} catch {
-  // No user config, use defaults
+import userConfig from __CONFIG__
+
+type Overrides<T> = T extends unknown[] | ((...args: never[]) => unknown)
+  ? T : T extends object ? { [P in keyof T]?: Overrides<T[P]> } : T
+export type WhennyUserConfig = Overrides<WhennyConfig>
+
+// Copy defaults and overrides independently, including the objects in bucket arrays.
+function merge(base: unknown, override?: unknown): unknown {
+  const value = override === undefined ? base : override
+  if (Array.isArray(value)) return value.map(entry => merge(entry))
+  if (!value || typeof value !== 'object') return value
+  const defaults = base && typeof base === 'object' ? base : {}
+  return Object.fromEntries(Object.keys({ ...defaults, ...value }).map(key => [
+    key, merge((defaults as Record<string, unknown>)[key], (value as Record<string, unknown>)[key]),
+  ]))
 }
 
-// Merge configs
-function deepMerge<T extends Record<string, unknown>>(target: T, source: Partial<T>): T {
-  const result = { ...target }
-  for (const key in source) {
-    const sourceVal = source[key]
-    const targetVal = target[key]
-    if (sourceVal && typeof sourceVal === 'object' && !Array.isArray(sourceVal) &&
-        targetVal && typeof targetVal === 'object' && !Array.isArray(targetVal)) {
-      result[key] = deepMerge(targetVal as Record<string, unknown>, sourceVal as Record<string, unknown>) as T[typeof key]
-    } else if (sourceVal !== undefined) {
-      result[key] = sourceVal as T[typeof key]
-    }
+export function createConfig(overrides: WhennyUserConfig): WhennyConfig {
+  return merge(defaultConfig, overrides) as WhennyConfig
+}
+export const config = createConfig(userConfig)
+export function getConfig() { return config }
+
+export class WhennyError extends Error {
+  constructor(public readonly code: string, message: string,
+    public readonly context: Record<string, unknown> = {}, public readonly hints: string[] = []) {
+    super(message)
+    this.name = 'WhennyError'
   }
-  return result
 }
 
-export const config: WhennyConfig = deepMerge(defaultConfig, userConfig)
+${__ZONE_SOURCE__}
+
+type DateUnit = TimeUnit | 'quarter' | 'quarters'
+${__OPERATIONS_SOURCE__}
 
 // ============================================================================
 // CONSTANTS
@@ -473,15 +504,16 @@ export const WEEKDAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thurs
 // UTILITIES
 // ============================================================================
 
+export function assertValidDate(date: Date, operation: string) {
+  if (!Number.isFinite(date.getTime())) throw new WhennyError('INVALID_DATE', 'Expected a valid date', { operation })
+}
+
 export function parseDate(input: DateInput): Date {
-  if (input instanceof Date) return new Date(input.getTime())
-  if (typeof input === 'number') return new Date(input)
-  if (typeof input === 'string') {
-    const parsed = new Date(input.replace(' ', 'T'))
-    if (!isNaN(parsed.getTime())) return parsed
-    throw new Error(\`Invalid date string: \${input}\`)
-  }
-  throw new Error(\`Invalid date input: \${input}\`)
+  if (input == null) throw new WhennyError('INVALID_DATE', 'Expected a valid date')
+  const date = typeof input === 'object' && 'toDate' in input ? input.toDate()
+    : new Date(typeof input === 'string' ? input.replace(' ', 'T') : input)
+  assertValidDate(date, 'parseDate')
+  return date
 }
 
 export function padZero(n: number, len = 2): string {
@@ -510,8 +542,16 @@ export function addTime(date: Date, amount: number, unit: TimeUnit): Date {
     case 'hour': result.setTime(result.getTime() + amount * 3600000); break
     case 'day': result.setDate(result.getDate() + amount); break
     case 'week': result.setDate(result.getDate() + amount * 7); break
-    case 'month': result.setMonth(result.getMonth() + amount); break
-    case 'year': result.setFullYear(result.getFullYear() + amount); break
+    case 'month':
+    case 'year': {
+      const day = result.getDate()
+      result.setDate(1)
+      result.setMonth(result.getMonth() + amount * (u === 'month' ? 1 : 12))
+      const end = new Date(result)
+      end.setMonth(end.getMonth() + 1, 0)
+      result.setDate(Math.min(day, end.getDate()))
+      break
+    }
   }
   return result
 }
@@ -520,6 +560,12 @@ export function startOfDay(date: Date): Date {
   const result = new Date(date)
   result.setHours(0, 0, 0, 0)
   return result
+}
+
+export function startOfWeek(date: Date, rules = config): Date {
+  const first = weekdayNames.indexOf(rules.calendar.weekStartsOn)
+  if (first === -1) throw new WhennyError('INVALID_CONFIG', 'Expected a valid week start')
+  return startOfDay(addTime(date, -((date.getDay() - first + 7) % 7), 'days'))
 }
 
 export function endOfDay(date: Date): Date {
@@ -532,24 +578,39 @@ export function differenceInSeconds(a: Date, b: Date): number {
   return Math.floor((a.getTime() - b.getTime()) / 1000)
 }
 
-export function isSameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
-}
-
-export function isToday(date: Date): boolean {
-  return isSameDay(date, new Date())
-}
-
-export function isYesterday(date: Date): boolean {
-  return isSameDay(date, addTime(new Date(), -1, 'day'))
-}
-
-export function isTomorrow(date: Date): boolean {
-  return isSameDay(date, addTime(new Date(), 1, 'day'))
-}
-
 export function getLocalTimezone(): Timezone {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+
+export function defaultZone(rules = config, ...dates: DateInput[]) {
+  if (rules.defaultTimezone !== 'local') return rules.defaultTimezone
+  for (const date of dates) {
+    if (date && typeof date === 'object' && 'zone' in date) return date.zone
+  }
+  return getLocalTimezone()
+}
+
+function dayNumber(input: DateInput, zone: string) {
+  return civilDayNumber(getZonedParts(parseDate(input), zone))
+}
+
+export function isSameDay(a: DateInput, b: DateInput, rules = config): boolean {
+  const zone = defaultZone(rules, a, b)
+  return dayNumber(a, zone) === dayNumber(b, zone)
+}
+
+export function isToday(date: DateInput, rules = config): boolean {
+  return isSameDay(date, new Date(), rules)
+}
+
+export function isYesterday(date: DateInput, rules = config): boolean {
+  const zone = defaultZone(rules, date)
+  return dayNumber(date, zone) === dayNumber(new Date(), zone) - 1
+}
+
+export function isTomorrow(date: DateInput, rules = config): boolean {
+  const zone = defaultZone(rules, date)
+  return dayNumber(date, zone) === dayNumber(new Date(), zone) + 1
 }
 
 export function isBrowser(): boolean {
@@ -560,28 +621,32 @@ export function isBrowser(): boolean {
 // FORMATTING
 // ============================================================================
 
-export function format(date: Date, template: string): string {
+export function format(date: Date, template: string, zone = defaultZone()): string {
+  const parts = getZonedParts(date, zone)
   const tokens: Record<string, string> = {
-    year: date.getFullYear().toString(),
-    yearShort: date.getFullYear().toString().slice(-2),
-    month: padZero(date.getMonth() + 1),
-    monthShort: MONTHS_SHORT[date.getMonth()],
-    monthFull: MONTHS_FULL[date.getMonth()],
-    day: padZero(date.getDate()),
-    dayOrdinal: formatOrdinal(date.getDate()),
-    weekday: WEEKDAYS_FULL[date.getDay()],
-    weekdayShort: WEEKDAYS_SHORT[date.getDay()],
-    hour: config.formats.hour12 ? (date.getHours() % 12 || 12).toString() : padZero(date.getHours()),
-    hour24: padZero(date.getHours()),
-    hour12: (date.getHours() % 12 || 12).toString(),
-    minute: padZero(date.getMinutes()),
-    second: padZero(date.getSeconds()),
-    ampm: date.getHours() < 12 ? 'am' : 'pm',
-    AMPM: date.getHours() < 12 ? 'AM' : 'PM',
+    year: parts.year.toString(),
+    yearShort: parts.year.toString().slice(-2),
+    month: padZero(parts.month),
+    monthNumber: String(parts.month),
+    dayNumber: String(parts.day),
+    monthShort: MONTHS_SHORT[parts.month - 1],
+    monthFull: MONTHS_FULL[parts.month - 1],
+    day: padZero(parts.day),
+    dayOrdinal: formatOrdinal(parts.day),
+    weekday: WEEKDAYS_FULL[parts.weekday],
+    weekdayShort: WEEKDAYS_SHORT[parts.weekday],
+    hour: config.formats.hour12 ? (parts.hour % 12 || 12).toString() : padZero(parts.hour),
+    hour24: padZero(parts.hour),
+    hour12: (parts.hour % 12 || 12).toString(),
+    minute: padZero(parts.minute),
+    second: padZero(parts.second),
+    ampm: parts.hour < 12 ? 'am' : 'pm',
+    AMPM: parts.hour < 12 ? 'AM' : 'PM',
     time: config.formats.hour12
-      ? \`\${date.getHours() % 12 || 12}:\${padZero(date.getMinutes())} \${date.getHours() < 12 ? 'AM' : 'PM'}\`
-      : \`\${padZero(date.getHours())}:\${padZero(date.getMinutes())}\`,
+      ? \`\${parts.hour % 12 || 12}:\${padZero(parts.minute)} \${parts.hour < 12 ? 'AM' : 'PM'}\`
+      : \`\${padZero(parts.hour)}:\${padZero(parts.minute)}\`,
   }
+  if (template === 'dddd') return tokens.weekday
   return template.replace(/\\{(\\w+)\\}/g, (_, token) => tokens[token] ?? \`{\${token}}\`)
 }
 
@@ -589,7 +654,16 @@ export function format(date: Date, template: string): string {
 // MAIN WHENNY FUNCTION
 // ============================================================================
 
+export type SmartOptions = { for?: Timezone; from?: DateInput }
+
 export interface Whenny {
+  readonly xs: string
+  readonly sm: string
+  readonly md: string
+  readonly lg: string
+  readonly xl: string
+  readonly sortable: string
+  readonly clock: string
   toDate(): Date
   valueOf(): number
   toISO(): string
@@ -599,11 +673,15 @@ export interface Whenny {
   iso(): string
   time(): string
   datetime(): string
-  relative(): string
+  relative(options?: SmartOptions): string
+  inZone(zone: Timezone): Whenny
+  readonly zone: Timezone
   fromNow(): string
-  smart(options?: { for?: Timezone }): string
-  add(amount: number, unit: TimeUnit): Whenny
-  subtract(amount: number, unit: TimeUnit): Whenny
+  smart(options?: SmartOptions): string
+  startOf(unit: DateUnit): Whenny
+  endOf(unit: DateUnit): Whenny
+  add(amount: number, unit: DateUnit): Whenny
+  subtract(amount: number, unit: DateUnit): Whenny
   year: number
   month: number
   day: number
@@ -615,7 +693,9 @@ export interface Whenny {
 class WhennyImpl implements Whenny {
   private _date: Date
 
-  constructor(input: DateInput) {
+  readonly zone: string
+  constructor(input: DateInput, zone = defaultZone(config, input)) {
+    this.zone = zone === 'local' ? getLocalTimezone() : zone
     this._date = parseDate(input)
   }
 
@@ -623,16 +703,26 @@ class WhennyImpl implements Whenny {
   valueOf() { return this._date.getTime() }
   toISO() { return this._date.toISOString() }
 
-  format(template: string) { return format(this._date, template) }
-  short() { return format(this._date, config.formats.presets.short) }
-  long() { return format(this._date, config.formats.presets.long) }
-  iso() { return this._date.toISOString() }
-  time() { return format(this._date, config.formats.presets.time) }
-  datetime() { return format(this._date, config.formats.presets.datetime) }
+  get xs() { return this.format('{monthNumber}/{dayNumber}') }
+  get sm() { return this.format('{monthShort} {dayNumber}') }
+  get md() { return this.format('{monthShort} {dayNumber}, {year}') }
+  get lg() { return this.format('{monthFull} {dayOrdinal}, {year}') }
+  get xl() { return this.format('{weekday}, {monthFull} {dayOrdinal}, {year}') }
+  get sortable() { return this.format('{year}-{month}-{day}') }
+  get clock() { return this.time() }
 
-  relative() {
-    const seconds = differenceInSeconds(this._date, new Date())
-    const abs = Math.abs(seconds)
+  inZone(zone: Timezone) { return new WhennyImpl(this._date, zone) }
+  format(template: string) { return format(this._date, template, this.zone) }
+  short() { return this.format(config.formats.presets.short) }
+  long() { return this.format(config.formats.presets.long) }
+  iso() { return this._date.toISOString() }
+  time() { return this.format(config.formats.presets.time) }
+  datetime() { return this.format(config.formats.presets.datetime) }
+
+  relative(options: SmartOptions = {}) {
+    const reference = parseDate(options.from ?? new Date())
+    const seconds = (this.valueOf() - reference.getTime()) / 1000
+    const abs = Math.floor(Math.abs(seconds))
     const future = seconds > 0
     const t = config.relative.thresholds
 
@@ -647,9 +737,11 @@ class WhennyImpl implements Whenny {
       return future ? config.relative.inHours(h) : config.relative.hoursAgo(h)
     }
     if (abs < t.days) {
-      const d = Math.floor(abs / 86400)
-      if (d <= 1) return future ? config.relative.tomorrow : config.relative.yesterday
-      return future ? config.relative.inDays(d) : config.relative.daysAgo(d)
+      const zone = options.for ?? this.zone
+      const d = Math.abs(civilDayNumber(getZonedParts(this._date, zone)) -
+        civilDayNumber(getZonedParts(reference, zone)))
+      if (d === 1) return future ? config.relative.tomorrow : config.relative.yesterday
+      return future ? config.relative.inDays(d || 1) : config.relative.daysAgo(d || 1)
     }
     if (abs < t.weeks) {
       const w = Math.floor(abs / 604800)
@@ -665,40 +757,49 @@ class WhennyImpl implements Whenny {
 
   fromNow() { return this.relative() }
 
-  smart(options?: { for?: Timezone }) {
-    const buckets = config.smart.buckets
-    const seconds = Math.abs(differenceInSeconds(this._date, new Date()))
+  smart(options: SmartOptions = {}) {
+    const zone = options.for ?? this.zone
+    const reference = parseDate(options.from ?? new Date())
+    const elapsed = (this._date.getTime() - reference.getTime()) / 1000
+    const seconds = Math.abs(elapsed)
+    const now = getZonedParts(reference, zone)
+    const target = getZonedParts(this._date, zone)
+    const days = civilDayNumber(target) - civilDayNumber(now)
+    const buckets = elapsed > 0 ? config.smart.futureBuckets ?? config.smart.buckets : config.smart.buckets
 
-    for (const bucket of buckets) {
-      if (bucket.older) {
-        return bucket.show === 'relative' ? this.relative() : format(this._date, bucket.show)
-      }
-
-      const matches =
-        (bucket.within === 'minute' && seconds < 60) ||
-        (bucket.within === 'hour' && seconds < 3600) ||
-        (bucket.within === 'today' && isToday(this._date)) ||
-        (bucket.within === 'yesterday' && (isYesterday(this._date) || isTomorrow(this._date))) ||
-        (bucket.within === 'week' && seconds < 604800) ||
-        (bucket.within === 'year' && this._date.getFullYear() === new Date().getFullYear())
-
-      if (matches) {
-        return bucket.show === 'relative' ? this.relative() : format(this._date, bucket.show)
+    for (const { within, show, older } of buckets) {
+      if (older || (typeof within === 'number' && Number.isFinite(within) && seconds < within) ||
+          (within === 'minute' && seconds < 60) ||
+          (within === 'hour' && seconds < 3600) ||
+          (within === 'today' && days === 0) ||
+          (within === 'yesterday' && days === (elapsed > 0 ? 1 : -1)) ||
+          (within === 'tomorrow' && days === 1) ||
+          (within === 'week' && seconds < 604800) ||
+          (within === 'month' && seconds < 2592000) ||
+          (within === 'year' && target.year === now.year)) {
+        return show === 'relative' ? this.relative({ from: reference, for: zone }) : format(this._date, show, zone)
       }
     }
-
-    return this._date.toISOString()
+    return this.toISO()
   }
 
-  add(amount: number, unit: TimeUnit) { return new WhennyImpl(addTime(this._date, amount, unit)) }
-  subtract(amount: number, unit: TimeUnit) { return new WhennyImpl(addTime(this._date, -amount, unit)) }
-
-  get year() { return this._date.getFullYear() }
-  get month() { return this._date.getMonth() + 1 }
-  get day() { return this._date.getDate() }
-  get hour() { return this._date.getHours() }
-  get minute() { return this._date.getMinutes() }
-  get second() { return this._date.getSeconds() }
+  private get parts() { return getZonedParts(this._date, this.zone) }
+  startOf(unit: DateUnit): Whenny {
+    return new WhennyImpl(boundary(this._date, unit, this.zone, weekdayNames.indexOf(config.calendar.weekStartsOn), false), this.zone)
+  }
+  endOf(unit: DateUnit): Whenny {
+    return new WhennyImpl(boundary(this._date, unit, this.zone, weekdayNames.indexOf(config.calendar.weekStartsOn), true), this.zone)
+  }
+  add(amount: number, unit: DateUnit): Whenny {
+    return new WhennyImpl(shift(this._date, amount, unit, this.zone), this.zone)
+  }
+  subtract(amount: number, unit: DateUnit) { return this.add(-amount, unit) }
+  get year() { return this.parts.year }
+  get month() { return this.parts.month }
+  get day() { return this.parts.day }
+  get hour() { return this.parts.hour }
+  get minute() { return this.parts.minute }
+  get second() { return this.parts.second }
 }
 
 export function whenny(input: DateInput): Whenny {
@@ -706,8 +807,12 @@ export function whenny(input: DateInput): Whenny {
 }
 
 whenny.now = () => new WhennyImpl(new Date())
-whenny.utc = (s?: string) => new WhennyImpl(s ? new Date(s) : new Date())
-whenny.local = (s?: string) => new WhennyImpl(s ? new Date(s) : new Date())
+whenny.utc = (s?: string) => {
+  const utc = s && /^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?$/.test(s)
+    ? s.replace(' ', 'T') + 'Z' : s
+  return new WhennyImpl(utc ?? new Date(), 'UTC')
+}
+whenny.local = (s?: string) => new WhennyImpl(s ?? new Date(), getLocalTimezone())
 `
 
 // Note: I'll continue with other templates in the next part due to length
@@ -737,41 +842,10 @@ const RELATIVE_TEMPLATE = `/**
  * \`\`\`
  */
 
-import { config, parseDate, differenceInSeconds, type DateInput } from './core.js'
+import { whenny, type DateInput, type SmartOptions } from './core.js'
 
-export function relative(date: DateInput, options?: { from?: DateInput }): string {
-  const target = parseDate(date)
-  const reference = options?.from ? parseDate(options.from) : new Date()
-  const seconds = differenceInSeconds(target, reference)
-  const abs = Math.abs(seconds)
-  const future = seconds > 0
-  const t = config.relative.thresholds
-
-  if (abs < t.justNow) return config.relative.justNow
-  if (abs < t.seconds) return future ? config.relative.inSeconds(abs) : config.relative.secondsAgo(abs)
-  if (abs < t.minutes) {
-    const m = Math.floor(abs / 60)
-    return future ? config.relative.inMinutes(m) : config.relative.minutesAgo(m)
-  }
-  if (abs < t.hours) {
-    const h = Math.floor(abs / 3600)
-    return future ? config.relative.inHours(h) : config.relative.hoursAgo(h)
-  }
-  if (abs < t.days) {
-    const d = Math.floor(abs / 86400)
-    if (d <= 1) return future ? config.relative.tomorrow : config.relative.yesterday
-    return future ? config.relative.inDays(d) : config.relative.daysAgo(d)
-  }
-  if (abs < t.weeks) {
-    const w = Math.floor(abs / 604800)
-    return future ? config.relative.inWeeks(w || 1) : config.relative.weeksAgo(w || 1)
-  }
-  if (abs < t.months) {
-    const mo = Math.floor(abs / 2592000)
-    return future ? config.relative.inMonths(mo || 1) : config.relative.monthsAgo(mo || 1)
-  }
-  const y = Math.floor(abs / 31536000)
-  return future ? config.relative.inYears(y || 1) : config.relative.yearsAgo(y || 1)
+export function relative(date: DateInput, options?: SmartOptions): string {
+  return whenny(date).relative(options)
 }
 
 export function fromNow(date: DateInput): string {
@@ -813,34 +887,10 @@ const SMART_TEMPLATE = `/**
  * \`\`\`
  */
 
-import { config, parseDate, format, isToday, isYesterday, isTomorrow, differenceInSeconds, type DateInput, type Timezone } from './core.js'
-import { relative } from './relative.js'
+import { whenny, type DateInput, type SmartOptions } from './core.js'
 
-export function smart(date: DateInput, options?: { for?: Timezone; from?: DateInput }): string {
-  const target = parseDate(date)
-  const reference = options?.from ? parseDate(options.from) : new Date()
-  const seconds = Math.abs(differenceInSeconds(target, reference))
-  const buckets = config.smart.buckets
-
-  for (const bucket of buckets) {
-    if (bucket.older) {
-      return bucket.show === 'relative' ? relative(target) : format(target, bucket.show)
-    }
-
-    const matches =
-      (bucket.within === 'minute' && seconds < 60) ||
-      (bucket.within === 'hour' && seconds < 3600) ||
-      (bucket.within === 'today' && isToday(target)) ||
-      (bucket.within === 'yesterday' && (isYesterday(target) || isTomorrow(target))) ||
-      (bucket.within === 'week' && seconds < 604800) ||
-      (bucket.within === 'year' && target.getFullYear() === new Date().getFullYear())
-
-    if (matches) {
-      return bucket.show === 'relative' ? relative(target, { from: reference }) : format(target, bucket.show)
-    }
-  }
-
-  return target.toISOString()
+export function smart(date: DateInput, options?: SmartOptions): string {
+  return whenny(date).smart(options)
 }
 `
 
@@ -1071,27 +1121,18 @@ const TIMEZONE_TEMPLATE = `/**
  * \`\`\`
  */
 
-import { parseDate, getLocalTimezone, startOfDay, endOfDay, type DateInput, type Timezone } from './core.js'
+import { parseDate, getLocalTimezone, getTimezoneOffset, zonedDayBounds, type DateInput, type Timezone } from './core.js'
 
 export function local(): Timezone {
   return getLocalTimezone()
 }
 
 export function offset(timezone: Timezone, date: DateInput = new Date()): number {
-  const d = parseDate(date)
-  const utc = new Date(d.toLocaleString('en-US', { timeZone: 'UTC' }))
-  const tz = new Date(d.toLocaleString('en-US', { timeZone: timezone }))
-  return Math.round((tz.getTime() - utc.getTime()) / 60000)
+  return getTimezoneOffset(parseDate(date), timezone)
 }
 
 export function dayBounds(options: { date?: DateInput; for: Timezone }) {
-  const date = options.date ? parseDate(options.date) : new Date()
-  const tzDate = new Date(date.toLocaleString('en-US', { timeZone: options.for }))
-  const offsetMs = offset(options.for, date) * 60000
-  return {
-    start: new Date(startOfDay(tzDate).getTime() - offsetMs),
-    end: new Date(endOfDay(tzDate).getTime() - offsetMs),
-  }
+  return zonedDayBounds(parseDate(options.date ?? new Date()), options.for)
 }
 
 export function isTodayIn(date: DateInput, timezone: Timezone): boolean {
@@ -1113,7 +1154,8 @@ const CALENDAR_TEMPLATE = `/**
  * import {
  *   isToday, isYesterday, isTomorrow, isThisWeek, isThisMonth, isThisYear,
  *   isWeekend, isWeekday, isBusinessDay, isPast, isFuture, isBetween,
- *   startOf, endOf, add, subtract, daysUntil, daysSince, calendar
+ *   startOf, endOf, add, subtract, daysUntil, daysSince,
+ *   nextBusinessDay, previousBusinessDay, addBusinessDays, subtractBusinessDays, businessDaysBetween, calendar
  * } from './calendar'
  *
  * // Date checks
@@ -1153,42 +1195,37 @@ const CALENDAR_TEMPLATE = `/**
  * \`\`\`
  */
 
-import { config, parseDate, addTime, startOfDay, endOfDay, isSameDay, isToday, isYesterday, isTomorrow, type DateInput, type TimeUnit } from './core.js'
+import { config, parseDate, defaultZone, boundary, shift, isSameDay, isToday, isYesterday, isTomorrow, WhennyError, assertValidDate, getConfig, civilDayNumber, getZonedParts, fromZonedParts, getTimezoneOffset, type WhennyConfig, type DayOfWeek, type DateInput, type TimeUnit } from './core.js'
 
 export { isToday, isYesterday, isTomorrow }
 
-export function isThisWeek(date: DateInput): boolean {
-  const d = parseDate(date)
-  const now = new Date()
-  const weekStart = startOfDay(addTime(now, -now.getDay(), 'days'))
-  const weekEnd = addTime(weekStart, 7, 'days')
-  return d >= weekStart && d < weekEnd
+export function isThisWeek(date: DateInput, rules = config): boolean {
+  const now = Date.now()
+  return +startOf(date, 'week', rules) <= now && now <= +endOf(date, 'week', rules)
 }
 
-export function isThisMonth(date: DateInput): boolean {
-  const d = parseDate(date)
-  const now = new Date()
-  return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+export function isThisMonth(date: DateInput, rules = config): boolean {
+  const zone = defaultZone(rules, date)
+  const d = getZonedParts(parseDate(date), zone)
+  const now = getZonedParts(new Date(), zone)
+  return d.month === now.month && d.year === now.year
 }
 
-export function isThisYear(date: DateInput): boolean {
-  return parseDate(date).getFullYear() === new Date().getFullYear()
+export function isThisYear(date: DateInput, rules = config): boolean {
+  const zone = defaultZone(rules, date)
+  return getZonedParts(parseDate(date), zone).year === getZonedParts(new Date(), zone).year
 }
 
-export function isWeekend(date: DateInput): boolean {
-  const day = parseDate(date).getDay()
+export function isWeekend(date: DateInput, rules = config): boolean {
+  const day = getZonedParts(parseDate(date), defaultZone(rules, date)).weekday
   return day === 0 || day === 6
 }
 
-export function isWeekday(date: DateInput): boolean {
-  return !isWeekend(date)
+export function isWeekday(date: DateInput, rules = config): boolean {
+  return !isWeekend(date, rules)
 }
 
-export function isBusinessDay(date: DateInput): boolean {
-  const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-  const day = days[parseDate(date).getDay()]
-  return config.calendar.businessDays.includes(day)
-}
+${__BUSINESS_SOURCE__}
 
 export function isPast(date: DateInput): boolean {
   return parseDate(date).getTime() < Date.now()
@@ -1198,9 +1235,7 @@ export function isFuture(date: DateInput): boolean {
   return parseDate(date).getTime() > Date.now()
 }
 
-export function isSameDayAs(dateA: DateInput, dateB: DateInput): boolean {
-  return isSameDay(parseDate(dateA), parseDate(dateB))
-}
+export { isSameDay as isSameDayAs }
 
 export function isBefore(dateA: DateInput, dateB: DateInput): boolean {
   return parseDate(dateA).getTime() < parseDate(dateB).getTime()
@@ -1215,30 +1250,20 @@ export function isBetween(date: DateInput, start: DateInput, end: DateInput): bo
   return d >= parseDate(start).getTime() && d <= parseDate(end).getTime()
 }
 
-export function startOf(date: DateInput, unit: 'day' | 'week' | 'month' | 'year'): Date {
-  const d = parseDate(date)
-  if (unit === 'day') return startOfDay(d)
-  if (unit === 'week') return startOfDay(addTime(d, -d.getDay(), 'days'))
-  if (unit === 'month') { d.setDate(1); return startOfDay(d) }
-  if (unit === 'year') { d.setMonth(0, 1); return startOfDay(d) }
-  return d
+export function startOf(date: DateInput, unit: 'day' | 'week' | 'month' | 'year', rules = config): Date {
+  return boundary(parseDate(date), unit, defaultZone(rules, date), getWeekStartNumber(rules), false)
 }
 
-export function endOf(date: DateInput, unit: 'day' | 'week' | 'month' | 'year'): Date {
-  const d = parseDate(date)
-  if (unit === 'day') return endOfDay(d)
-  if (unit === 'week') return endOfDay(addTime(startOf(d, 'week'), 6, 'days'))
-  if (unit === 'month') { d.setMonth(d.getMonth() + 1, 0); return endOfDay(d) }
-  if (unit === 'year') { d.setMonth(11, 31); return endOfDay(d) }
-  return d
+export function endOf(date: DateInput, unit: 'day' | 'week' | 'month' | 'year', rules = config): Date {
+  return boundary(parseDate(date), unit, defaultZone(rules, date), getWeekStartNumber(rules), true)
 }
 
-export function add(date: DateInput, amount: number, unit: TimeUnit): Date {
-  return addTime(parseDate(date), amount, unit)
+export function add(date: DateInput, amount: number, unit: TimeUnit, rules = config): Date {
+  return shift(parseDate(date), amount, unit, defaultZone(rules, date))
 }
 
-export function subtract(date: DateInput, amount: number, unit: TimeUnit): Date {
-  return addTime(parseDate(date), -amount, unit)
+export function subtract(date: DateInput, amount: number, unit: TimeUnit, rules = config): Date {
+  return add(date, -amount, unit, rules)
 }
 
 export function daysUntil(date: DateInput): number {
@@ -1254,8 +1279,9 @@ export function daysSince(date: DateInput): number {
 export const calendar = {
   isToday, isYesterday, isTomorrow, isThisWeek, isThisMonth, isThisYear,
   isWeekend, isWeekday, isBusinessDay, isPast, isFuture,
-  isSameDay: isSameDayAs, isBefore, isAfter, isBetween,
+  isSameDay, isBefore, isAfter, isBetween,
   startOf, endOf, add, subtract, daysUntil, daysSince,
+  nextBusinessDay, previousBusinessDay, addBusinessDays, subtractBusinessDays, businessDaysBetween,
 }
 `
 
@@ -1302,7 +1328,7 @@ const TRANSFER_TEMPLATE = `/**
  * \`\`\`
  */
 
-import { parseDate, getLocalTimezone, startOfDay, endOfDay, type DateInput, type Timezone } from './core.js'
+import { parseDate, getLocalTimezone, zonedDayBounds, type DateInput, type Timezone } from './core.js'
 import { offset } from './timezone.js'
 
 export interface TransferPayload {
@@ -1322,7 +1348,8 @@ export function createTransfer(date: DateInput, options?: { timezone?: Timezone 
 }
 
 export function fromTransfer(payload: TransferPayload) {
-  const date = new Date(payload.iso)
+  const date = parseDate(payload.iso)
+  const bounds = () => zonedDayBounds(date, payload.originZone)
 
   return {
     date,
@@ -1330,17 +1357,9 @@ export function fromTransfer(payload: TransferPayload) {
     originOffset: payload.originOffset,
     utc: () => new Date(date),
     inOrigin: () => new Date(date.getTime() + payload.originOffset * 60000),
-    startOfDayInOrigin: () => {
-      const inOrigin = new Date(date.getTime() + payload.originOffset * 60000)
-      return new Date(startOfDay(inOrigin).getTime() - payload.originOffset * 60000)
-    },
-    endOfDayInOrigin: () => {
-      const inOrigin = new Date(date.getTime() + payload.originOffset * 60000)
-      return new Date(endOfDay(inOrigin).getTime() - payload.originOffset * 60000)
-    },
-    dayBoundsInOrigin: function() {
-      return { start: this.startOfDayInOrigin(), end: this.endOfDayInOrigin() }
-    },
+    startOfDayInOrigin: () => bounds().start,
+    endOfDayInOrigin: () => bounds().end,
+    dayBoundsInOrigin: bounds,
     toISO: () => date.toISOString(),
     transfer: () => ({ ...payload }),
   }
