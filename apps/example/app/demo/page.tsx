@@ -15,7 +15,7 @@ export default function DemoPage() {
       <div className="max-w-5xl mx-auto">
         <div className="mb-12">
           <h1>Whenny in use</h1>
-          <p className="text-lg mt-4">These examples use your device’s clock. Change the size to see how much of today fits.</p>
+          <p className="text-lg mt-4">Try date arithmetic, contextual timestamps and countdowns with your device’s clock.</p>
         </div>
         {mounted ? <Examples /> : <p role="status">Loading local time...</p>}
       </div>
@@ -392,9 +392,9 @@ md: 'D MMM YYYY',
             </pre>
           </div>
           <div>
-            <h3 className="font-semibold text-slate-900 mb-2">shadcn Style (Recommended)</h3>
+            <h3 className="font-semibold text-slate-900 mb-2">CLI templates</h3>
             <p className="text-sm text-slate-500 mb-4">
-              Copy code directly into your project for full ownership.
+              Copy editable modules into your project. The templates cover a subset of the npm API.
             </p>
             <pre className="bg-slate-900 text-slate-100 p-4 rounded-lg text-sm overflow-x-auto">
               <code>{`npx create-whenny init

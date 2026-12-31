@@ -202,9 +202,16 @@ function InstallationSection() {
     <DocSection title="Installation">
       <p className="text-slate-600 mb-6">Install the package or copy the source into your project.</p>
 
+      <h2>Install from npm</h2>
+      <CodeBlock>{`npm install whenny`}</CodeBlock>
+      <CodeBlock>{`import { whenny, compare, duration, calendar } from 'whenny'`}</CodeBlock>
+      <p>For React hooks, also install <code>whenny-react</code>.</p>
+      <CodeBlock>{`npm install whenny-react`}</CodeBlock>
+      <CodeBlock>{`import { useRelativeTime, useCountdown } from 'whenny-react'`}</CodeBlock>
+
       <div className="install-builder">
         <h2 className="text-lg font-medium text-blue-900 mb-2">Copy the source with the CLI</h2>
-        <p className="text-sm text-blue-700 mb-4">Start with the core, then choose the modules you need. The CLI includes their dependencies.</p>
+        <p className="text-sm text-blue-700 mb-4">The CLI copies smaller, editable templates. For the full API, including <code>calendar.nextBusinessDay</code> and <code>calendar.addBusinessDays</code>, use the npm package above.</p>
 
         {/* Step 1: Init */}
         <div className="mb-4">
@@ -262,13 +269,6 @@ function InstallationSection() {
           </CopyButton>
         </div>}
       </div>
-
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Install from npm</h2>
-      <CodeBlock>{`npm install whenny whenny-react`}</CodeBlock>
-
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Import</h2>
-      <CodeBlock>{`import { whenny, compare, duration, calendar } from 'whenny'
-import { useRelativeTime, useCountdown } from 'whenny-react'`}</CodeBlock>
     </DocSection>
   )
 }
@@ -280,7 +280,7 @@ function UpgradingSection() {
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">npm package users</h2>
       <CodeBlock>{`npm install whenny@latest whenny-react@latest`}</CodeBlock>
-      <p className="text-slate-600 mb-6">That&apos;s it. No breaking changes in 1.1.0.</p>
+      <p className="text-slate-600 mb-6">This installs the latest versions published to npm. Check your installed versions with <code>npm ls whenny whenny-react</code>.</p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">shadcn-style users</h2>
       <p className="text-slate-600 mb-4">Since you own the code, updating is a bit more involved. The CLI helps you manage it.</p>
@@ -305,7 +305,7 @@ npx create-whenny update all --force`}</CodeBlock>
         it updates automatically. If you&apos;ve made changes, it shows a diff and asks before overwriting.
       </p>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">What&apos;s new in 1.1.0</h2>
+      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">In the 1.1.0 source tree</h2>
       <ul className="space-y-2 text-slate-600 mb-6">
         <li className="flex items-start gap-2">
           <span className="text-blue-700 mt-0.5">+</span>
@@ -321,7 +321,7 @@ npx create-whenny update all --force`}</CodeBlock>
         </li>
         <li className="flex items-start gap-2">
           <span className="text-blue-700 mt-0.5">+</span>
-          <span>Minified builds (37% smaller)</span>
+          <span>Minified builds</span>
         </li>
         <li className="flex items-start gap-2">
           <span className="text-blue-700 mt-0.5">+</span>
@@ -749,9 +749,9 @@ whenny(event.datetime).format('{time}')
 
 function CalendarSection() {
   return (
-    <DocSection title="Calendar Helpers" cli="calendar">
+    <DocSection title="Calendar Helpers">
       <p className="text-slate-600 mb-6">
-        Utility functions for common calendar operations including business days.
+        These examples use the npm package. A business day is a day of the week you select, not a holiday calendar.
       </p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Day Queries</h2>
@@ -790,16 +790,21 @@ calendar.subtractBusinessDays(date, 5)    // Same as add -5
 calendar.businessDaysBetween(start, end)  // 10`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Configure Business Days</h2>
-      <CodeBlock>{`import { configure } from 'whenny'
+      <p>Pass a calendar to a single calculation, or call <code>configure()</code> once to set the default for the app.</p>
+      <CodeBlock>{`import { calendar, createConfig, whenny } from 'whenny'
 
-configure({
+const shop = createConfig({
   calendar: {
-    weekStartsOn: 'monday',
-    businessDays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-  }
+    businessDays: ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+  },
 })
 
-// Now all business day functions use your config`}</CodeBlock>
+const friday = new Date('2026-02-06T12:00:00')
+whenny(calendar.nextBusinessDay(friday, shop)).xl
+// "Saturday, February 7th, 2026"
+
+whenny(calendar.nextBusinessDay(friday)).xl
+// "Monday, February 9th, 2026" with the default calendar`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Boundaries</h2>
       <CodeBlock>{`calendar.startOf(date, 'day')

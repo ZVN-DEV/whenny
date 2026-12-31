@@ -5,8 +5,8 @@ import { SiteFooter, SiteHeader } from './components/site-frame'
 import './globals.css'
 import './reading.css'
 
-const title = 'Whenny - The Modern TypeScript Date Library for the AI Era'
-const description = 'A modern date library that makes dates just work. Zero-config timezone handling, AI-friendly API, shadcn-style code ownership. The friendly alternative to Moment.js, Day.js, and date-fns for TypeScript developers.'
+const title = 'Whenny | A TypeScript date library in the spirit of Moment.js'
+const description = 'Chain date operations without changing the original. Define your workweek, parse natural language, and choose when timestamps switch from relative time to a date.'
 const url = 'https://whenny.dev'
 
 export const metadata: Metadata = {
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Whenny - The Modern TypeScript Date Library',
+        alt: 'Whenny: one business day after Friday depends on your workweek.',
       },
     ],
   },

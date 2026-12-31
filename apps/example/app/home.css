@@ -3,28 +3,111 @@
   min-height: calc(100svh - var(--header-size));
   display: grid;
   grid-template-rows: 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
 }
-.composition { min-width: 0; padding-block: clamp(44px, 7svh, 100px); }
-.home h1 {
-  font-size: clamp(25px, 2.3vw, 42px);
-  font-weight: 500;
-  letter-spacing: -.037em;
-  line-height: 1.25;
+.workweek {
+  container: week / inline-size;
   text-align: center;
-  margin-bottom: clamp(32px, 5.8svh, 75px);
+  padding-block: clamp(30px, 4.6svh, 80px);
 }
+.home h1 {
+  font-size: clamp(26px, 2.5vw, 44px);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: 1.35;
+  text-wrap: balance;
+  margin-bottom: clamp(32px, 5svh, 68px);
+}
+.day-select {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  gap: .14em;
+  color: var(--accent-ink);
+  border-bottom: 1px solid;
+}
+.day-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.day-select:focus-within, .workdays label:has(:focus-visible) {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 4px;
+}
+.workweek .type-stage { height: min(25cqw, 31svh); }
+.workweek .type-stage time { font-size: 22cqw; }
+.workweek [data-size=weekday] { font-variation-settings: "wdth" 115; }
+.rule-code { margin: clamp(20px, 3.6svh, 48px) auto 0; }
+.rule-code summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: clamp(15px, 1.4vw, 21px);
+  letter-spacing: -.045em;
+}
+.rule-code summary::-webkit-details-marker { display: none; }
+.rule-code summary:hover, .rule-code summary:focus-visible { color: var(--accent-ink); }
+.rule-code[open] summary svg { transform: rotate(180deg); }
+.rule-source {
+  margin: 14px auto 0;
+  position: relative;
+  text-align: left;
+  max-width: 560px;
+  background: var(--wash);
+}
+.rule-source pre { padding: 22px; overflow-x: auto; font-size: 14px; }
+.rule-source .copy-action { position: absolute; top: 5px; right: 5px; width: 44px; height: 44px; }
+.workweek fieldset { min-width: 0; margin-top: clamp(26px, 5.5svh, 76px); }
+.workweek legend { font-size: 18px; font-weight: 520; letter-spacing: -.025em; margin: 0 auto 12px; }
+.workdays {
+  display: flex;
+  justify-content: space-between;
+  max-width: 610px;
+  margin: auto;
+  gap: 5px;
+}
+.workdays label {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -.035em;
+  padding-block: 6px;
+  color: var(--muted-ink);
+}
+.workdays input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+.workdays input + svg { width: 22px; height: 22px; border: 1px solid var(--muted-ink); stroke: transparent; padding: 2px; }
+.workdays label:hover svg { outline: 1px solid var(--accent-ink); }
+.workdays label:has(:checked) { color: var(--accent-ink); }
+.workdays input:checked + svg { background: currentColor; stroke: var(--field); stroke-width: 3; border-color: currentColor; }
+.workdays label:has(:disabled) { cursor: not-allowed; }
 .footnote {
   display: flex;
   gap: 30px;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: var(--gutter);
+  padding-block: 10px min(6svh, var(--gutter));
 }
-.footnote p, .more > p, .install p {
+.footnote p, .lesson > p {
   font-size: clamp(17px, 1.4vw, 23px);
-  line-height: 1.4;
-  letter-spacing: -.029em;
+  line-height: 1.45;
+  letter-spacing: -.025em;
 }
 .install-command {
   font-size: 16px;
@@ -33,63 +116,62 @@
   padding-block: 12px;
   border-bottom: 1px solid currentColor;
 }
-.more, .install { padding-block: clamp(65px, 9vw, 130px); border-top: 1px solid var(--rule); }
-.more > div {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr .7fr;
-  gap: 2vw;
-  align-items: baseline;
-  padding: 26px 0;
+.lesson { padding-block: clamp(62px, 7.4vw, 112px); border-top: 1px solid var(--rule); }
+.lesson h2 {
+  font: 510 clamp(40px, 5.1vw, 90px)/1.08 var(--display);
+  letter-spacing: -.045em;
+  text-wrap: balance;
 }
-.more > p { margin-top: 12px; }
-.more > .sample { margin: 40px 0 25px; font-size: 16px; }
-.more h3 { font-size: clamp(20px, 1.9vw, 33px); letter-spacing: -.04em; font-weight: 500; }
-.more code { color: var(--muted-ink); overflow-wrap: anywhere; letter-spacing: -.04em; }
-.more time, .more h2, .install h2 {
-  font: 510 clamp(32px, 3vw, 58px)/1.1 var(--display);
-  text-align: right;
-  letter-spacing: -.05em;
-}
-.home a {
+.lesson > p { margin-top: 15px; max-width: 54ch; }
+.lesson p code { font-size: .87em; }
+.calls { display: grid; gap: 28px; margin-top: 54px; }
+.calls > div { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: baseline; }
+.calls code { color: var(--muted-ink); overflow-wrap: anywhere; font-size: clamp(14px, 1.3vw, 21px); letter-spacing: -.045em; }
+.calls :is(span, time) { font: 505 clamp(30px, 3vw, 58px)/1.1 var(--display); letter-spacing: -.046em; }
+.home a, .copy-example, .theme-choice {
   display: flex;
   width: fit-content;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 44px;
-  margin-top: 36px;
-  font-size: 18px;
+  margin-top: 32px;
+  font-size: 17px;
   font-weight: 550;
-  letter-spacing: -.03em;
+  letter-spacing: -.02em;
 }
-.home a svg { width: 18px; }
-.home a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.install { text-align: center; }
-.more h2 { text-align: left; font-size: clamp(42px, 5vw, 90px); }
-.install h2 { text-align: center; font-size: clamp(42px, 5vw, 90px); }
-.install p { margin: 18px auto 25px; max-width: 34ch; }
-.install a { margin: 20px auto 0; font-size: 16px; }
+.theme-choice { cursor: pointer; }
+.theme-choice input { accent-color: var(--accent-ink); width: 18px; height: 18px; }
+.home a svg { width: 18px; flex-shrink: 0; }
+.home a:hover, .copy-example:hover { text-decoration: underline; text-underline-offset: 4px; }
+.sizes .specimen { margin-top: 68px; }
+.install-links { display: flex; gap: 32px; }
 
-@media (max-width: 1000px) {
-  .more > div { grid-template-columns: 1fr auto; gap: 12px; }
-  .more code { grid-row: 2; grid-column: 1/-1; font-size: 14px; }
-}
 @media (max-width: 760px) {
-  .home h1 { margin-bottom: 36px; font-size: clamp(22px, 5.9vw, 29px); }
-  .composition { padding-block: 46px; }
-  .footnote { flex-direction: column; gap: 15px; text-align: center; padding-bottom: 40px; }
-  .footnote p { font-size: clamp(15px, 4vw, 17px); }
+  .workweek { padding-block: 38px; }
+  .home h1 { margin-bottom: 44px; font-size: clamp(23px, 6vw, 30px); }
+  .workweek .type-stage { height: 33cqw; }
+  .workweek [data-size=weekday] { font-variation-settings: "wdth" 89; }
+  .rule-code summary { font-size: clamp(11px, 3.3vw, 16px); gap: 5px; }
+  .rule-code summary svg { flex: none; }
+  .rule-code { margin-top: 24px; }
+  .rule-source pre { padding: 52px 14px 20px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .workweek legend { font-size: 16px; }
+  .workdays { gap: 0; }
+  .workdays label { font-size: 15px; }
+  .workdays input + svg { width: 20px; height: 20px; }
+  .footnote { flex-direction: column; gap: 14px; text-align: center; padding-bottom: 36px; }
+  .footnote p { font-size: clamp(15px, 4vw, 17px); text-wrap: balance; }
   .install-command { font-size: 14px; gap: 15px; }
-  .more > div { grid-template-columns: 1fr; gap: 12px; }
-  .more > .sample code { display: block; margin-top: 6px; }
-  .more time { text-align: left; font-size: 38px; }
-  .more code { grid-row: 3; font-size: 13px; }
+  .calls { margin-top: 34px; }
+  .calls > div { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .calls code { font-size: clamp(12px, 3.16vw, 15px); }
+  .install-links { flex-direction: column; gap: 0; margin-top: 18px; }
+  .install-links a { margin-top: 0; }
 }
-@media (max-height: 750px) {
-  .composition { padding-block: 24px; }
-  .home h1 { margin-bottom: 25px; }
-  .footnote { padding-bottom: 26px; }
-}
-@media (max-height: 540px) {
-  .composition { padding-block: 6px 36px; }
-  .home h1 { margin-bottom: 14px; }
+@media (max-height: 650px) {
+  .workweek { padding-block: 14px; }
+  .home h1 { margin-bottom: 18px; }
+  .rule-code { margin-top: 12px; }
+  .workweek fieldset { margin-top: 20px; }
+  .footnote { padding-bottom: 18px; }
 }

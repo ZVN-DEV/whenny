@@ -5,11 +5,16 @@ import type { whenny } from 'whenny'
 
 export const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const
 export type Size = typeof sizes[number]
-type Props = { date: ReturnType<typeof whenny>; size: Size }
+type Props = { date: ReturnType<typeof whenny>; size: Size | 'weekday' }
+
+function display({ date, size }: Props) {
+  return size === 'weekday' ? date.format('dddd') : date[size]
+}
 
 // Identify glyphs by their job, not by a position in the whole string.
 // The 1 in the day must never turn into a 1 in the year or month.
-function words(output: string, size: Size) {
+function words(output: string, size: Props['size']) {
+  if (size === 'weekday') return [{ role: 'weekday', text: output }]
   if (size === 'xs') {
     const dayStart = output.indexOf('/') + 1
     return [{ role: 'numeric', text: output.slice(0, dayStart) }, { role: 'day', text: output.slice(dayStart) }]
@@ -80,7 +85,7 @@ export class DateType extends Component<Props, {}, Snapshot | null> {
   }
 
   getSnapshotBeforeUpdate(prev: Props) {
-    if (prev.size === this.props.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return null
+    if (display(prev) === display(this.props) || matchMedia('(prefers-reduced-motion: reduce)').matches) return null
     return positions(this.stage.current!)
   }
 
@@ -116,7 +121,7 @@ export class DateType extends Component<Props, {}, Snapshot | null> {
         next.element.animate([
           { opacity: 0, transform: 'translateY(.11em)' },
           { opacity: 1, transform: 'none' },
-        ], { duration: 260, delay: delay + 355 + added++ * 5, fill: 'backwards', easing })
+        ], { duration: 260, delay: delay + (this.props.size === 'weekday' ? 95 : 355) + added++ * 5, fill: 'backwards', easing })
       }
     }
 
@@ -136,7 +141,7 @@ export class DateType extends Component<Props, {}, Snapshot | null> {
 
   render() {
     const { date, size } = this.props
-    const output = date[size]
+    const output = display(this.props)
 
     return (
       <div className="type-stage" ref={this.stage}>
@@ -146,7 +151,9 @@ export class DateType extends Component<Props, {}, Snapshot | null> {
               {i > 0 && size !== 'xs' && <span className="space"> </span>}
               {Array.from(text, (char, j) => {
                 // A comma after an ordinal arrives with the suffix.
-                const id = role + j + (char === ',' ? ',' : '')
+                const id = size === 'weekday'
+                  ? role + (text.length - j) + char
+                  : role + j + (char === ',' ? ',' : '')
                 return <span key={id} data-letter={id}>{char}</span>
               })}
             </span>

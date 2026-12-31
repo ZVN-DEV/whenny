@@ -88,7 +88,7 @@ body :is(code, pre) { font-family: var(--mono); }
   .github-link { gap: 1px; }
   .github-link svg { width: 13px; }
   .site-foot .site-row { flex-direction: column; gap: 20px; padding-top: 20px; }
-  .site-foot nav { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 3px 12px; }
+  .site-foot nav { flex-wrap: wrap; justify-content: center; gap: 3px 18px; }
 }
 @media (max-width: 359px) {
   :root { --gutter: 14px; }

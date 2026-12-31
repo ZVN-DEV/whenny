@@ -23,10 +23,10 @@ export function DatePlayground({ date }: { date: ReturnType<typeof whenny> }) {
   )
 }
 
-export function SizeScale({ index, choose, output }: {
+function SizeScale({ index, choose, output }: {
   index: number
   choose: (index: number) => void
-  output?: string
+  output: string
 }) {
   const size = sizes[index]
   return (
@@ -37,7 +37,7 @@ export function SizeScale({ index, choose, output }: {
           <span style={{ left: index * 25 + '%' }} />
         </div>
         <input
-          type="range" aria-label="Date size" aria-valuetext={output ? size + ': ' + output : size}
+          type="range" aria-label="Date size" aria-valuetext={size + ': ' + output}
           min={0} max={4} step={1} value={index}
           onChange={event => choose(event.target.valueAsNumber)}
         />

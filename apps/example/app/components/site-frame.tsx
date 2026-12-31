@@ -9,7 +9,6 @@ const github = 'https://github.com/ZVN-DEV/whenny'
 const links = [
   ['/docs', 'Docs'],
   ['/demo', 'Demo'],
-  ['/blog', 'Blog'],
 ]
 
 function Brand() {
