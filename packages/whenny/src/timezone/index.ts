@@ -12,8 +12,8 @@ import {
   formatTimezoneOffset,
   getTimezoneAbbreviation,
   startOfDay,
-  endOfDay,
 } from '../core/utils'
+import { getZonedParts, zonedDayBounds, fromZonedParts, utcParts } from '../core/zoned'
 
 /**
  * Get the local timezone
@@ -60,7 +60,7 @@ export function list(): Timezone[] {
     'Asia/Taipei',
     'Asia/Bangkok',
     'Asia/Jakarta',
-    'Asia/Mumbai',
+    'Asia/Kolkata',
     'Asia/Dubai',
     'Asia/Tel_Aviv',
 
@@ -112,33 +112,11 @@ export function abbreviation(timezone: Timezone, date: DateInput = new Date()): 
  * Returns a new Date object that, when formatted, shows the time in that timezone
  */
 export function convertTo(date: DateInput, timezone: Timezone): Date {
-  const d = parseDate(date)
-
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-
-  const parts = formatter.formatToParts(d)
-  const getPart = (type: string): number => {
-    const part = parts.find((p) => p.type === type)
-    return part ? parseInt(part.value, 10) : 0
-  }
-
-  return new Date(
-    getPart('year'),
-    getPart('month') - 1,
-    getPart('day'),
-    getPart('hour'),
-    getPart('minute'),
-    getPart('second')
-  )
+  const p = getZonedParts(parseDate(date), timezone)
+  const wall = new Date(0)
+  wall.setFullYear(p.year, p.month - 1, p.day)
+  wall.setHours(p.hour, p.minute, p.second, p.millisecond)
+  return wall
 }
 
 /**
@@ -149,24 +127,7 @@ export function dayBounds(options: {
   date?: DateInput
   for: Timezone
 }): DayBounds {
-  const date = options.date ? parseDate(options.date) : new Date()
-  const timezone = options.for
-
-  // Convert the date to the target timezone
-  const inTz = convertTo(date, timezone)
-
-  // Get start and end of day in the target timezone
-  const startInTz = startOfDay(inTz)
-  const endInTz = endOfDay(inTz)
-
-  // Convert back to UTC
-  // Calculate the offset at start of day
-  const offsetMs = getTimezoneOffset(date, timezone) * 60 * 1000
-
-  return {
-    start: new Date(startInTz.getTime() - offsetMs),
-    end: new Date(endInTz.getTime() - offsetMs),
-  }
+  return zonedDayBounds(options.date === undefined ? new Date() : parseDate(options.date), options.for)
 }
 
 /**
@@ -202,27 +163,15 @@ export function nowIn(timezone: Timezone): Date {
  * ```
  */
 export function inZone(timezone: Timezone, dateString?: string): Date {
-  if (!dateString) {
-    return nowIn(timezone)
+  if (dateString === undefined) return new Date()
+  const value = dateString.trim().replace(/^(\d{4}-\d\d-\d\d) /, '$1T')
+  // A specified offset represents an instant. A bare ISO date/time is a
+  // wall reading in the requested zone, not in the server's zone.
+  if (!/^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d(?:\.\d+)?)?)?$/.test(value)) {
+    return parseDate(value)
   }
-
-  // Parse the date string as if it's in the target timezone
-  // This is tricky - we need to interpret the string in that timezone
-
-  // First, parse as local to get the components
-  const localParsed = new Date(dateString.replace(' ', 'T'))
-
-  if (isNaN(localParsed.getTime())) {
-    throw new Error(`Invalid date string: ${dateString}`)
-  }
-
-  // Get the target timezone's offset at this time
-  const targetOffset = getTimezoneOffset(localParsed, timezone)
-  const localOffset = -localParsed.getTimezoneOffset()
-
-  // Adjust to get UTC time that represents this time in the target timezone
-  const offsetDiff = (localOffset - targetOffset) * 60 * 1000
-  return new Date(localParsed.getTime() + offsetDiff)
+  const utc = parseDate(value.includes('T') ? value + 'Z' : value)
+  return fromZonedParts(utcParts(utc), timezone)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -419,7 +368,7 @@ export function getDatesBetween(start: DateInput, end: DateInput): Date[] {
 
   // Limit to prevent memory issues
   const MAX_DATES = 366 * 2 // ~2 years
-  let current = new Date(startDate)
+  const current = new Date(startDate)
   let count = 0
 
   while (current <= endDate && count < MAX_DATES) {

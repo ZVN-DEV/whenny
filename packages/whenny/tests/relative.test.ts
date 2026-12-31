@@ -23,6 +23,12 @@ describe('relative', () => {
   // ─────────────────────────────────────────────────────────
 
   describe('past times', () => {
+    it('honors an epoch reference and uses symmetric thresholds', () => {
+      expect(relative(60000, { from: 0 })).toBe('in 1 minute')
+      expect(relative(-59999, { from: 0 })).toBe('59 seconds ago')
+      expect(relative(59999, { from: 0 })).toBe('in 59 seconds')
+    })
+
     it('should return "just now" for times within threshold', () => {
       const date = new Date('2024-01-15T11:59:45Z') // 15 seconds ago
       expect(relative(date, { config: defaultConfig })).toBe('just now')
@@ -135,6 +141,22 @@ describe('relative', () => {
   // ─────────────────────────────────────────────────────────
 
   describe('with reference date', () => {
+    it('counts leap day when crossing February in either direction', () => {
+      const start = '2024-02-28T12:00:00Z'
+      const end = '2024-03-01T12:00:00Z'
+      expect(relative(start, { from: end, for: 'UTC' })).toBe('2 days ago')
+      expect(relative(end, { from: start, for: 'Asia/Tokyo' })).toBe('in 2 days')
+      expect(relative('2025-03-01T12:00:00Z', { from: '2024-02-29T12:00:00Z', for: 'UTC' })).toBe('in 1 year')
+    })
+
+    it('uses the configured calendar for day labels unless a zone is supplied', () => {
+      const config = { ...defaultConfig, defaultTimezone: 'Asia/Tokyo' }
+      const date = '2026-01-01T22:00:00Z'
+      const from = '2026-01-03T01:00:00Z'
+      expect(relative(date, { from, config })).toBe('yesterday')
+      expect(relative(date, { from, config, for: 'UTC' })).toBe('2 days ago')
+    })
+
     it('should calculate relative to reference date', () => {
       const date = new Date('2024-01-15T12:00:00Z')
       const reference = new Date('2024-01-15T12:05:00Z')

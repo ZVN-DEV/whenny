@@ -11,7 +11,7 @@ import { defaultConfig } from '../src/config/defaults'
 describe('natural language parsing', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2024-01-15T12:00:00Z')) // Monday
+    vi.setSystemTime(new Date('2024-01-15T12:00:00')) // Monday
   })
 
   afterEach(() => {
@@ -284,14 +284,14 @@ describe('natural language parsing', () => {
 
   describe('with reference date', () => {
     it('should calculate relative to reference', () => {
-      const reference = new Date('2024-06-15T12:00:00Z')
+      const reference = new Date('2024-06-15T12:00:00')
       const result = parse('tomorrow', { from: reference, config: defaultConfig })
       expect(result?.getMonth()).toBe(5) // June
       expect(result?.getDate()).toBe(16)
     })
 
     it('should calculate "in X days" from reference', () => {
-      const reference = new Date('2024-06-15T12:00:00Z')
+      const reference = new Date('2024-06-15T12:00:00')
       const result = parse('in 5 days', { from: reference, config: defaultConfig })
       expect(result?.getDate()).toBe(20)
     })
@@ -309,7 +309,7 @@ describe('natural language parsing', () => {
 describe('canParse', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2024-01-15T12:00:00Z'))
+    vi.setSystemTime(new Date('2024-01-15T12:00:00'))
   })
 
   afterEach(() => {

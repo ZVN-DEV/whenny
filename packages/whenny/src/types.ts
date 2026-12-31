@@ -11,14 +11,10 @@
 /**
  * Any valid input that can be converted to a date.
  *
- * Forward-compatible with the TC39 Temporal API (Stage 3, shipping in
- * Chrome 144 / Firefox 139). When Temporal is available at runtime,
- * `Temporal.Instant` and `Temporal.ZonedDateTime` are also accepted.
- * Because Temporal types may not exist at compile time in all environments
- * we keep the union as `Date | string | number | Whenny` and handle
- * Temporal objects via duck-typing in `parseDate`.
+ * Temporal.Instant and Temporal.ZonedDateTime are accepted structurally;
+ * no Temporal global or polyfill is required.
  */
-export type DateInput = Date | string | number | Whenny
+export type DateInput = Date | string | number | Whenny | { readonly epochMilliseconds: number | bigint }
 
 /**
  * Valid timezone identifiers (IANA timezone names)
@@ -37,6 +33,9 @@ export type TimeUnit =
   | 'week' | 'weeks'
   | 'month' | 'months'
   | 'year' | 'years'
+
+export type DateUnit = TimeUnit | 'quarter' | 'quarters'
+export type Inclusivity = '()' | '(]' | '[)' | '[]'
 
 /**
  * Day of the week
@@ -121,19 +120,37 @@ export interface RelativeConfig {
 }
 
 /**
- * Smart formatting bucket
+ * A smart rule sees calendar fields in the requested display zone.
  */
+export interface SmartContext {
+  /** Signed elapsed seconds and calendar days; negative for past dates. */
+  readonly secondsUntil: number
+  readonly daysUntil: number
+  readonly zone: Timezone
+  readonly weekday: number
+  readonly hour: number
+  readonly minute: number
+  readonly isBusinessDay: boolean
+  format(template: string): string
+}
+
 export interface SmartBucket {
-  within?: 'minute' | 'hour' | 'today' | 'yesterday' | 'week' | 'month' | 'year'
+  /** A calendar category or an exclusive elapsed-time cutoff in positive seconds. */
+  within?: number | 'minute' | 'hour' | 'today' | 'yesterday' | 'tomorrow' | 'week' | 'month' | 'year'
   older?: boolean
-  show: string | 'relative'
+  /** Filter a category, or match a custom rule on its own. */
+  when?: (context: SmartContext) => boolean
+  /** A format pattern, 'relative', or a callback returning a final label. */
+  show: string | ((context: SmartContext) => string)
 }
 
 /**
  * Smart formatting configuration
  */
 export interface SmartConfig {
+  /** Past and present rules, matched in order. */
   buckets: SmartBucket[]
+  /** Future rules, matched in order. Omit to use Whenny's default future rules. */
   futureBuckets?: SmartBucket[]
 }
 
@@ -221,6 +238,8 @@ export interface StylesConfig {
 export interface CalendarConfig {
   weekStartsOn: DayOfWeek
   businessDays: DayOfWeek[]
+  /** Local dates excluded from the workweek, in YYYY-MM-DD format. */
+  holidays?: readonly string[]
 }
 
 /**
@@ -279,7 +298,9 @@ export type WhennyUserConfig = DeepPartial<WhennyConfig>
  * Deep partial utility type
  */
 export type DeepPartial<T> = {
-  [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P]
+  [P in keyof T]?: T[P] extends readonly unknown[] | ((...args: never[]) => unknown)
+    ? T[P]
+    : T[P] extends object ? DeepPartial<T[P]> : T[P]
 }
 
 // ============================================================================
@@ -416,6 +437,16 @@ export interface Whenny {
   // COMPARISON
   // ─────────────────────────────────────────────────────────
 
+  /** Signed difference (this minus other). Truncates toward zero unless precise. */
+  diff(other: DateInput, unit?: DateUnit, precise?: boolean): number
+  isSame(other: DateInput, unit?: DateUnit): boolean
+  isBefore(other: DateInput, unit?: DateUnit): boolean
+  isAfter(other: DateInput, unit?: DateUnit): boolean
+  isSameOrBefore(other: DateInput, unit?: DateUnit): boolean
+  isSameOrAfter(other: DateInput, unit?: DateUnit): boolean
+  /** Exclusive by default, unlike calendar.isBetween which is inclusive. */
+  isBetween(start: DateInput, end: DateInput, unit?: DateUnit, inclusivity?: Inclusivity): boolean
+
   /** Compare to another date */
   to(date: DateInput): WhennyComparison
 
@@ -477,17 +508,26 @@ export interface Whenny {
   // CALENDAR OPERATIONS
   // ─────────────────────────────────────────────────────────
 
+  quarter(): number
+  daysInMonth(): number
+  isLeapYear(): boolean
+  isBusinessDay(): boolean
+  addBusinessDays(days: number): Whenny
+  subtractBusinessDays(days: number): Whenny
+  nextBusinessDay(): Whenny
+  previousBusinessDay(): Whenny
+
   /** Get start of unit */
-  startOf(unit: 'day' | 'week' | 'month' | 'year', options?: { in?: Timezone }): Whenny
+  startOf(unit: DateUnit, options?: { in?: Timezone }): Whenny
 
   /** Get end of unit */
-  endOf(unit: 'day' | 'week' | 'month' | 'year', options?: { in?: Timezone }): Whenny
+  endOf(unit: DateUnit, options?: { in?: Timezone }): Whenny
 
   /** Add time */
-  add(amount: number, unit: TimeUnit): Whenny
+  add(amount: number, unit: DateUnit): Whenny
 
   /** Subtract time */
-  subtract(amount: number, unit: TimeUnit): Whenny
+  subtract(amount: number, unit: DateUnit): Whenny
 }
 
 /**

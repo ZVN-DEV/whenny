@@ -5,23 +5,20 @@
  * representation based on how far the date is from now.
  */
 
-import type { WhennyConfig, DateInput, SmartBucket, Timezone } from '../types'
-import { getConfig } from '../config'
+import type { WhennyConfig, DateInput, SmartBucket, SmartContext, Timezone } from '../types'
+import { defaultConfig, getConfig } from '../config'
+import { civilDayNumber, getZonedParts } from '../core/zoned'
 import {
   parseDate,
-  differenceInSeconds,
-  isToday,
-  isYesterday,
-  isTomorrow,
-  isThisYear,
-  isFuture,
+  getLocalTimezone,
   isBrowser,
   SECONDS_IN_MINUTE,
   SECONDS_IN_HOUR,
   SECONDS_IN_WEEK,
   SECONDS_IN_MONTH,
 } from '../core/utils'
-import { format, formatInTimezone } from '../core/formatter'
+import { format } from '../core/formatter'
+import { isBusinessDate } from '../calendar/business'
 import { relative } from '../relative'
 
 export interface SmartOptions {
@@ -40,16 +37,35 @@ function findBucket(
   date: Date,
   reference: Date,
   buckets: SmartBucket[],
-  _timezone?: Timezone
+  timezone: Timezone,
+  context: () => SmartContext
 ): SmartBucket | undefined {
-  const diffSeconds = Math.abs(differenceInSeconds(date, reference))
+  const diffSeconds = Math.abs(date.getTime() - reference.getTime()) / 1000
+  let dayDelta: number | undefined
+  let sameYear = false
 
   for (const bucket of buckets) {
-    if (bucket.older) {
+    if (bucket.when && !bucket.when(context())) continue
+    if (bucket.older || (bucket.when && bucket.within === undefined)) {
       return bucket
     }
 
-    switch (bucket.within) {
+    const { within } = bucket
+    if (typeof within === 'number') {
+      if (diffSeconds < within) return bucket
+      continue
+    }
+
+    // Skip calendar conversion for short elapsed-time labels. Civil days
+    // may span 23 or 25 hours, so compare local dates rather than durations.
+    if (dayDelta === undefined && (within === 'today' || within === 'yesterday' ||
+      within === 'tomorrow' || within === 'year')) {
+      const target = getZonedParts(date, timezone)
+      const origin = getZonedParts(reference, timezone)
+      dayDelta = civilDayNumber(target) - civilDayNumber(origin)
+      sameYear = target.year === origin.year
+    }
+    switch (within) {
       case 'minute':
         if (diffSeconds < SECONDS_IN_MINUTE) return bucket
         break
@@ -59,14 +75,16 @@ function findBucket(
         break
 
       case 'today':
-        if (isToday(date)) return bucket
+        if (dayDelta === 0) return bucket
         break
 
       case 'yesterday':
-        // For past dates
-        if (isYesterday(date)) return bucket
-        // For future dates, this bucket means "tomorrow"
-        if (isTomorrow(date)) return bucket
+        // Older futureBuckets configurations spell tomorrow "yesterday".
+        if (dayDelta === (date > reference ? 1 : -1)) return bucket
+        break
+
+      case 'tomorrow':
+        if (dayDelta === 1) return bucket
         break
 
       case 'week':
@@ -78,13 +96,13 @@ function findBucket(
         break
 
       case 'year':
-        if (isThisYear(date)) return bucket
+        if (sameYear) return bucket
         break
     }
   }
 
-  // Return the last bucket (should be "older: true")
-  return buckets[buckets.length - 1]
+  // Only an explicit older:true rule may ignore the elapsed-time cutoff.
+  return undefined
 }
 
 /**
@@ -109,12 +127,13 @@ function findBucket(
 export function smart(date: DateInput, options: SmartOptions = {}): string {
   const config = options.config ?? getConfig()
   const targetDate = parseDate(date)
-  const referenceDate = options.from ? parseDate(options.from) : new Date()
-  const timezone = options.for
+  const referenceDate = options.from !== undefined ? parseDate(options.from) : new Date()
+  const timezone = options.for ?? (config.defaultTimezone === 'local' ? undefined : config.defaultTimezone)
 
   // Server-side timezone check
   if (!timezone && !isBrowser() && config.server.requireTimezone) {
     if (config.server.warnOnMissingTimezone) {
+      // eslint-disable-next-line no-console -- configurable server diagnostic
       console.warn(
         '[whenny] smart() called on server without timezone context. ' +
         'Use smart({ for: timezone }) or configure server.requireTimezone = false'
@@ -126,36 +145,48 @@ export function smart(date: DateInput, options: SmartOptions = {}): string {
       case 'iso':
         return targetDate.toISOString()
       case 'utc':
-        return format(targetDate, '{monthShort} {day}, {year} {time} UTC', config)
+        return format(targetDate, 'MMM DD, YYYY h:mm A [UTC]', config, 'UTC')
       case 'long':
         return format(targetDate, config.formats.presets.long, config)
     }
   }
 
   // Choose bucket list based on past/future
-  const isDateInFuture = isFuture(targetDate)
-  const buckets = isDateInFuture && config.smart.futureBuckets
-    ? config.smart.futureBuckets
+  const buckets = targetDate > referenceDate
+    ? config.smart.futureBuckets ?? defaultConfig.smart.futureBuckets ?? []
     : config.smart.buckets
 
-  const bucket = findBucket(targetDate, referenceDate, buckets, timezone)
+  const zone = timezone ?? getLocalTimezone()
+  // Do not compute calendar data on the common relative-time path.
+  let cached: SmartContext | undefined
+  function context(): SmartContext {
+    if (cached) return cached
+    const p = getZonedParts(targetDate, zone)
+    cached = {
+      secondsUntil: (targetDate.getTime() - referenceDate.getTime()) / 1000,
+      daysUntil: civilDayNumber(p) - civilDayNumber(getZonedParts(referenceDate, zone)),
+      zone, weekday: p.weekday, hour: p.hour, minute: p.minute,
+      isBusinessDay: isBusinessDate(p, config),
+      format: template => format(targetDate, template, config, zone),
+    }
+    return cached
+  }
+  const bucket = findBucket(targetDate, referenceDate, buckets, zone, context)
 
   if (!bucket) {
     // Fallback to ISO
     return targetDate.toISOString()
   }
 
+  if (typeof bucket.show === 'function') return bucket.show(context())
+
   // Handle "relative" special value
   if (bucket.show === 'relative') {
-    return relative(targetDate, { from: referenceDate, config })
+    return relative(targetDate, { from: referenceDate, config, for: zone })
   }
 
   // Format using the bucket's template
-  if (timezone) {
-    return formatInTimezone(targetDate, timezone, bucket.show, config)
-  }
-
-  return format(targetDate, bucket.show, config)
+  return format(targetDate, bucket.show, config, zone)
 }
 
 /**

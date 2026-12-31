@@ -234,11 +234,15 @@ export const minimal: WhennyConfig = {
 // TECHNICAL THEME
 // ============================================================================
 
+// A literal Z would incorrectly label local wall times as UTC. Use the
+// numeric ISO designator in every zone, including +00:00 in UTC.
+const technicalInstant = 'YYYY-MM-DD[T]HH:mm:ssZZ'
+
 /**
  * Technical, precise formatting - always ISO 8601
  *
  * Examples:
- * - "2024-01-15T15:45:00Z"
+ * - "2024-01-15T15:45:00+00:00"
  */
 export const technical: WhennyConfig = {
   ...defaultConfig,
@@ -263,14 +267,15 @@ export const technical: WhennyConfig = {
     inYears: (n) => `+${n}y`,
   },
   smart: {
-    buckets: [{ older: true, show: 'YYYY-MM-DD[T]HH:mm:ss[Z]' }],
+    buckets: [{ older: true, show: technicalInstant }],
+    futureBuckets: [{ older: true, show: technicalInstant }],
   },
   formats: {
     ...defaultConfig.formats,
     presets: {
       short: 'YYYY-MM-DD',
-      long: 'YYYY-MM-DD[T]HH:mm:ss[Z]',
-      iso: 'YYYY-MM-DD[T]HH:mm:ss[Z]',
+      long: technicalInstant,
+      iso: technicalInstant,
       time: 'HH:mm:ss',
       datetime: 'YYYY-MM-DD HH:mm:ss',
     },
@@ -282,7 +287,7 @@ export const technical: WhennyConfig = {
     sm: 'YYYY-MM-DD',
     md: 'YYYY-MM-DD HH:mm',
     lg: 'YYYY-MM-DD HH:mm:ss',
-    xl: 'YYYY-MM-DD[T]HH:mm:ss[Z]',
+    xl: technicalInstant,
     time: 'HH:mm:ss',
   },
 }
@@ -353,3 +358,6 @@ export const github: WhennyConfig = {
     ],
   },
 }
+
+/** Named presets are also available individually for tree-shaking. */
+export const themes = { casual, formal, slack, twitter, minimal, technical, discord, github } as const

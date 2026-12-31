@@ -1,8 +1,7 @@
 /**
  * Whenny
  *
- * A modern date library for the AI era.
- * Own your code. Configure your voice. Never think about timezones again.
+ * Immutable dates, configurable business calendars and contextual labels.
  *
  * @example
  * ```typescript
@@ -28,6 +27,7 @@
 
 import type {
   DateInput,
+  WhennyUserConfig,
   Timezone,
   Whenny as WhennyInterface,
   TransferPayload,
@@ -66,6 +66,9 @@ import { parseDate, isValidDate, getLocalTimezone } from './core/utils'
 interface WhennyFunction {
   (input: DateInput): WhennyInterface
 
+  /** A reusable instance factory with isolated configuration. */
+  withConfig: (config: WhennyUserConfig) => (input: DateInput) => WhennyInterface
+
   /** Get current time as Whenny instance */
   now: () => WhennyInterface
 
@@ -88,9 +91,13 @@ interface WhennyFunction {
 const whennyFn = ((input: DateInput) => createWhenny(input)) as WhennyFunction
 
 // Attach static methods
+whennyFn.withConfig = options => {
+  const config = createConfig(options)
+  return input => createWhenny(input, { config })
+}
 whennyFn.now = () => now()
-whennyFn.utc = (dateString?: string) => dateString ? inZone('UTC', dateString) : utcNow()
-whennyFn.local = (dateString?: string) => dateString ? inZone(getLocalTimezone(), dateString) : localNow()
+whennyFn.utc = (dateString?: string) => dateString === undefined ? utcNow() : inZone('UTC', dateString)
+whennyFn.local = (dateString?: string) => dateString === undefined ? localNow() : inZone(getLocalTimezone(), dateString)
 whennyFn.inZone = (timezone: Timezone, dateString?: string) => inZone(timezone, dateString)
 whennyFn.fromTransfer = (payload: TransferPayload) => {
   const received = fromTransfer(payload)
@@ -117,6 +124,8 @@ export type {
   WhennyConfig,
   WhennyUserConfig,
   Whenny,
+  DateUnit,
+  Inclusivity,
   WhennyComparison,
   WhennyDistance,
   WhennyDuration,
@@ -124,6 +133,7 @@ export type {
   SmartOptions,
   RelativeOptions,
   SmartBucket,
+  SmartContext,
   DayBounds,
   CalendarOptions,
 } from './types'
@@ -200,6 +210,8 @@ export {
   daysUntil,
   daysSince,
   businessDaysBetween,
+  addBusinessDays,
+  subtractBusinessDays,
   nextBusinessDay,
   previousBusinessDay,
 } from './calendar'

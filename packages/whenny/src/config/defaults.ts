@@ -13,7 +13,7 @@ export const defaultConfig: WhennyConfig = {
   // ─────────────────────────────────────────────────────────
 
   locale: 'en-US',
-  defaultTimezone: 'UTC',
+  defaultTimezone: 'local',
 
   // ─────────────────────────────────────────────────────────
   // RELATIVE TIME
@@ -71,7 +71,7 @@ export const defaultConfig: WhennyConfig = {
       { within: 'minute', show: '[now]' },
       { within: 'hour', show: 'relative' },
       { within: 'today', show: '[today at] h:mm A' },
-      { within: 'yesterday', show: '[tomorrow at] h:mm A' }, // "yesterday" bucket used for "tomorrow" in future
+      { within: 'tomorrow', show: '[tomorrow at] h:mm A' },
       { within: 'week', show: 'dddd [at] h:mm A' },
       { within: 'year', show: 'MMM D' },
       { older: true, show: 'MMM D, YYYY' },

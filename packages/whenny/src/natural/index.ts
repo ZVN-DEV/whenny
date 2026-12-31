@@ -14,16 +14,12 @@
 
 import type { WhennyConfig, Timezone, TimeUnit } from '../types'
 import { getConfig } from '../config'
+import { getLocalTimezone } from '../core/utils'
+import { shift, boundary } from '../core/operations'
+import { getZonedParts, fromZonedParts } from '../core/zoned'
+import { getWeekStartNumber, shiftBusinessDays } from '../calendar/business'
 import {
-  addTime,
-  startOfDay,
-  startOfWeek,
-  startOfMonth,
-  endOfMonth,
-  startOfYear,
-  endOfYear,
-} from '../core/utils'
-import {
+  assertValidDate,
   WhennyError,
   MAX_INPUT_LENGTH,
   MAX_PARSE_DEPTH,
@@ -34,7 +30,7 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface ParseOptions {
-  /** Timezone for the result (default: local) */
+  /** Calendar time zone (defaults to the configured zone or local time) */
   timezone?: Timezone
   /** Reference date (default: now) */
   from?: Date
@@ -156,6 +152,9 @@ export function parseWithInfo(
 
   const config = options.config ?? getConfig()
   const reference = options.from ?? new Date()
+  assertValidDate(reference, 'natural.parse')
+  const timezone = options.timezone ?? config.defaultTimezone
+  const zone = timezone === 'local' ? getLocalTimezone() : timezone
   const normalized = trimmed.toLowerCase()
 
   // Try each parser in order of specificity
@@ -168,8 +167,9 @@ export function parseWithInfo(
   ]
 
   for (const parser of parsers) {
-    const result = parser(normalized, reference, config, depth)
+    const result = parser(normalized, reference, config, zone, depth)
     if (result) {
+      assertValidDate(result.date, 'natural.parse')
       return result
     }
   }
@@ -185,6 +185,7 @@ type Parser = (
   input: string,
   reference: Date,
   config: WhennyConfig,
+  zone: Timezone,
   depth: number
 ) => ParseResult | null
 
@@ -196,268 +197,96 @@ type Parser = (
  * Parse relative time expressions: "in 5 minutes", "2 hours ago"
  */
 function parseRelativeTime(
-  input: string,
-  reference: Date,
-  _config: WhennyConfig,
-  _depth: number
+  input: string, reference: Date, config: WhennyConfig, zone: Timezone
 ): ParseResult | null {
-  // "in X minutes/hours/days/weeks/months/years"
-  const inMatch = input.match(
-    /^in\s+(\d+)\s+(second|minute|hour|day|week|month|year)s?$/i
-  )
-  if (inMatch) {
-    const amount = parseInt(inMatch[1], 10)
-    const unit = inMatch[2].toLowerCase()
-
-    // Type-safe validation
-    if (!isValidTimeUnit(unit)) {
-      return null
+  const future = input.match(/^in\s+(\d+)\s+(business day|\w+?)s?$/)
+  const past = input.match(/^(\d+)\s+(business day|\w+?)s?\s+ago$/)
+  const match = future ?? past
+  if (match) {
+    const count = Number(match[1]) * (future ? 1 : -1)
+    const unit = match[2]
+    if (unit === 'business day') {
+      return { date: shiftBusinessDays(reference, count, config, zone), confident: true, matched: input }
     }
-
-    const date = addTime(reference, amount, unit)
-    return { date, confident: true, matched: input }
+    if (!isValidTimeUnit(unit)) return null
+    return { date: shift(reference, count, unit, zone), confident: true, matched: input }
   }
 
-  // "X minutes/hours ago"
-  const agoMatch = input.match(
-    /^(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/i
-  )
-  if (agoMatch) {
-    const amount = parseInt(agoMatch[1], 10)
-    const unit = agoMatch[2].toLowerCase()
-
-    if (!isValidTimeUnit(unit)) {
-      return null
-    }
-
-    const date = addTime(reference, -amount, unit)
-    return { date, confident: true, matched: input }
+  const few = input.match(/^a\s+few\s+(second|minute|hour)s?\s+ago$/)
+  if (few && isValidTimeUnit(few[1])) {
+    return { date: shift(reference, -3, few[1], zone), confident: false, matched: input }
   }
-
-  // "a few seconds/minutes ago"
-  const fewMatch = input.match(
-    /^a\s+few\s+(second|minute|hour)s?\s+ago$/i
-  )
-  if (fewMatch) {
-    const unit = fewMatch[1].toLowerCase()
-    if (!isValidTimeUnit(unit)) {
-      return null
-    }
-    // "A few" = approximately 3
-    const date = addTime(reference, -3, unit)
-    return { date, confident: false, matched: input }
-  }
-
   return null
 }
 
-/**
- * Parse relative date expressions: "today", "tomorrow", "yesterday"
- */
 function parseRelativeDate(
-  input: string,
-  reference: Date,
-  _config: WhennyConfig,
-  _depth: number
+  input: string, reference: Date, config: WhennyConfig, zone: Timezone
 ): ParseResult | null {
-  switch (input) {
-    case 'now':
-      return { date: new Date(reference), confident: true, matched: input }
-
-    case 'today':
-      return { date: startOfDay(reference), confident: true, matched: input }
-
-    case 'tomorrow':
-      return {
-        date: startOfDay(addTime(reference, 1, 'day')),
-        confident: true,
-        matched: input,
-      }
-
-    case 'yesterday':
-      return {
-        date: startOfDay(addTime(reference, -1, 'day')),
-        confident: true,
-        matched: input,
-      }
-
-    case 'next week':
-      return {
-        date: startOfWeek(addTime(reference, 7, 'day')),
-        confident: true,
-        matched: input,
-      }
-
-    case 'last week':
-      return {
-        date: startOfWeek(addTime(reference, -7, 'day')),
-        confident: true,
-        matched: input,
-      }
-
-    case 'next month':
-      return {
-        date: startOfMonth(addTime(reference, 1, 'month')),
-        confident: true,
-        matched: input,
-      }
-
-    case 'last month':
-      return {
-        date: startOfMonth(addTime(reference, -1, 'month')),
-        confident: true,
-        matched: input,
-      }
-
-    case 'next year':
-      return {
-        date: startOfYear(addTime(reference, 1, 'year')),
-        confident: true,
-        matched: input,
-      }
-
-    case 'last year':
-      return {
-        date: startOfYear(addTime(reference, -1, 'year')),
-        confident: true,
-        matched: input,
-      }
-
-    default:
-      return null
+  let date: Date
+  if (input === 'now') {
+    date = new Date(reference)
+  } else if (input === 'today' || input === 'tomorrow' || input === 'yesterday') {
+    const offset = input === 'today' ? 0 : input === 'tomorrow' ? 1 : -1
+    const { year, month, day } = getZonedParts(reference, zone)
+    date = fromZonedParts({ year, month, day: day + offset }, zone)
+  } else if (input === 'next business day' || input === 'last business day') {
+    const workday = shiftBusinessDays(reference, input === 'next business day' ? 1 : -1, config, zone)
+    date = boundary(workday, 'day', zone, 0, false)
+  } else {
+    const match = input.match(/^(next|last) (week|month|year)$/)
+    if (!match || !isValidTimeUnit(match[2])) return null
+    const value = shift(reference, match[1] === 'next' ? 1 : -1, match[2], zone)
+    date = boundary(value, match[2], zone, getWeekStartNumber(config), false)
   }
+  return { date, confident: true, matched: input }
 }
 
-/**
- * Parse named day expressions: "next tuesday", "this friday"
- */
+/** "this" means within the configured week; "next" and "last" are strict. */
 function parseNamedDay(
-  input: string,
-  reference: Date,
-  _config: WhennyConfig,
-  _depth: number
+  input: string, reference: Date, config: WhennyConfig, zone: Timezone
 ): ParseResult | null {
-  // "next <day>"
-  const nextMatch = input.match(
-    /^next\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/i
-  )
-  if (nextMatch) {
-    const targetDay = WEEKDAYS.indexOf(nextMatch[1].toLowerCase())
-    if (targetDay === -1) return null
-
-    const currentDay = reference.getDay()
-    let daysUntil = targetDay - currentDay
-    if (daysUntil <= 0) daysUntil += 7
-
-    const date = startOfDay(addTime(reference, daysUntil, 'day'))
-    return { date, confident: true, matched: input }
+  const match = input.match(/^(?:(next|last|this)\s+)?(\w+)$/)
+  if (!match) return null
+  const target = WEEKDAYS.indexOf(match[2])
+  if (target < 0) return null
+  const { year, month, day, weekday } = getZonedParts(reference, zone)
+  let delta = target - weekday
+  if (match[1] === 'this') {
+    const first = getWeekStartNumber(config)
+    delta = (target - first + 7) % 7 - (weekday - first + 7) % 7
+  } else if (match[1] === 'last') {
+    if (delta >= 0) delta -= 7
+  } else if (delta <= 0) {
+    delta += 7
   }
-
-  // "last <day>"
-  const lastMatch = input.match(
-    /^last\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/i
-  )
-  if (lastMatch) {
-    const targetDay = WEEKDAYS.indexOf(lastMatch[1].toLowerCase())
-    if (targetDay === -1) return null
-
-    const currentDay = reference.getDay()
-    let daysSince = currentDay - targetDay
-    if (daysSince <= 0) daysSince += 7
-
-    const date = startOfDay(addTime(reference, -daysSince, 'day'))
-    return { date, confident: true, matched: input }
-  }
-
-  // "this <day>"
-  const thisMatch = input.match(
-    /^this\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/i
-  )
-  if (thisMatch) {
-    const targetDay = WEEKDAYS.indexOf(thisMatch[1].toLowerCase())
-    if (targetDay === -1) return null
-
-    const currentDay = reference.getDay()
-    const daysUntil = targetDay - currentDay
-    // "this tuesday" when it's wednesday means this week (could be past)
-    const date = startOfDay(addTime(reference, daysUntil, 'day'))
-    return { date, confident: true, matched: input }
-  }
-
-  // Just the day name (interpret as "next")
-  const dayOnly = WEEKDAYS.indexOf(input)
-  if (dayOnly !== -1) {
-    const currentDay = reference.getDay()
-    let daysUntil = dayOnly - currentDay
-    if (daysUntil <= 0) daysUntil += 7
-
-    const date = startOfDay(addTime(reference, daysUntil, 'day'))
-    return { date, confident: false, matched: input }
-  }
-
-  return null
+  const date = fromZonedParts({ year, month, day: day + delta }, zone)
+  return { date, confident: Boolean(match[1]), matched: input }
 }
 
-/**
- * Parse semantic date expressions: "end of month", "start of year"
- */
+function atTime(date: Date, zone: string, hour: number, minute = 0): Date {
+  const { year, month, day } = getZonedParts(date, zone)
+  return fromZonedParts({ year, month, day, hour, minute }, zone)
+}
+
 function parseSemanticDate(
-  input: string,
-  reference: Date,
-  config: WhennyConfig,
-  _depth: number
+  input: string, reference: Date, config: WhennyConfig, zone: Timezone
 ): ParseResult | null {
-  switch (input) {
-    case 'end of day':
-    case 'tonight': {
-      const tonight = new Date(reference)
-      // Safely get night hour with fallback
-      const nightHour = getTimeOfDayHour('night', config)
-      tonight.setHours(nightHour, 0, 0, 0)
-      return { date: tonight, confident: true, matched: input }
-    }
-
-    case 'end of week': {
-      const endWeek = addTime(startOfWeek(reference), 6, 'day')
-      return { date: endWeek, confident: true, matched: input }
-    }
-
-    case 'end of month':
-      return { date: endOfMonth(reference), confident: true, matched: input }
-
-    case 'end of year':
-      return { date: endOfYear(reference), confident: true, matched: input }
-
-    case 'start of week':
-    case 'beginning of week':
-      return { date: startOfWeek(reference), confident: true, matched: input }
-
-    case 'start of month':
-    case 'beginning of month':
-      return { date: startOfMonth(reference), confident: true, matched: input }
-
-    case 'start of year':
-    case 'beginning of year':
-      return { date: startOfYear(reference), confident: true, matched: input }
-
-    case 'beginning of next month':
-    case 'start of next month':
-      return {
-        date: startOfMonth(addTime(reference, 1, 'month')),
-        confident: true,
-        matched: input,
-      }
-
-    case 'end of next month':
-      return {
-        date: endOfMonth(addTime(reference, 1, 'month')),
-        confident: true,
-        matched: input,
-      }
-
-    default:
-      return null
+  if (input === 'tonight' || input === 'end of day') {
+    const date = atTime(reference, zone, getTimeOfDayHour('night', config))
+    return { date, confident: true, matched: input }
   }
+
+  const match = input.match(/^(start|beginning|end) of (week|month|next month|year)$/)
+  if (!match) return null
+  const next = match[2] === 'next month'
+  const unit = next ? 'month' : match[2]
+  if (!isValidTimeUnit(unit)) return null
+  const base = next ? shift(reference, 1, 'month', zone) : reference
+  const end = match[1] === 'end'
+  let date = boundary(base, unit, zone, getWeekStartNumber(config), end)
+  // "End of week" means the final weekday at midnight, not its last millisecond.
+  if (end && unit === 'week') date = boundary(date, 'day', zone, 0, false)
+  return { date, confident: true, matched: input }
 }
 
 /**
@@ -467,6 +296,7 @@ function parseTimeExpression(
   input: string,
   reference: Date,
   config: WhennyConfig,
+  zone: Timezone,
   depth: number
 ): ParseResult | null {
   // Match "X at Y" patterns (with recursion depth tracking)
@@ -477,6 +307,7 @@ function parseTimeExpression(
     // Recursively parse the date part with depth tracking
     const datePartResult = parseWithInfo(atMatch[1], {
       from: reference,
+      timezone: zone,
       config,
       _depth: depth + 1,
     } as InternalParseOptions)
@@ -488,7 +319,7 @@ function parseTimeExpression(
     const ampm = atMatch[4]?.toLowerCase()
 
     // Validate hours and minutes
-    if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+    if (hours > 23 || minutes > 59 || (ampm && (hours < 1 || hours > 12))) {
       return null
     }
 
@@ -496,13 +327,12 @@ function parseTimeExpression(
     if (ampm === 'pm' && hours !== 12) hours += 12
     if (ampm === 'am' && hours === 12) hours = 0
 
-    // If no AM/PM specified and hour is 1-7, assume PM (common convention)
-    if (!ampm && hours >= 1 && hours <= 7) {
+    // Bare "at 5" can mean a meeting after lunch. "05:30" is explicitly 24-hour.
+    if (!ampm && atMatch[2].length === 1 && hours >= 1 && hours <= 7) {
       hours += 12
     }
 
-    const date = new Date(datePartResult.date)
-    date.setHours(hours, minutes, 0, 0)
+    const date = atTime(datePartResult.date, zone, hours, minutes)
 
     return { date, confident: true, matched: input }
   }
@@ -514,6 +344,7 @@ function parseTimeExpression(
   if (timeOfDayMatch) {
     const datePartResult = parseWithInfo(timeOfDayMatch[1], {
       from: reference,
+      timezone: zone,
       config,
       _depth: depth + 1,
     } as InternalParseOptions)
@@ -523,8 +354,7 @@ function parseTimeExpression(
     const timeOfDay = timeOfDayMatch[2].toLowerCase()
     const hour = getTimeOfDayHour(timeOfDay, config)
 
-    const date = new Date(datePartResult.date)
-    date.setHours(hour, 0, 0, 0)
+    const date = atTime(datePartResult.date, zone, hour)
 
     return { date, confident: true, matched: input }
   }

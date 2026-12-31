@@ -41,6 +41,13 @@ describe('createTransfer', () => {
 })
 
 describe('fromTransfer', () => {
+  it('rejects invalid dates, unknown zones and non-finite offsets with transfer errors', () => {
+    const valid = utcTransfer(0)
+    for (const change of [{ iso: '2025-02-30T12:00Z' }, { iso: '1970-01-01T00:00' },
+      { originZone: 'Not/AZone' }, { originOffset: NaN }, { originOffset: 44340 }]) {
+      expect(() => fromTransfer({ ...valid, ...change })).toThrow(/INVALID_TRANSFER_PAYLOAD/)
+    }
+  })
   const payload = {
     iso: '2024-01-15T15:30:00.000Z',
     originZone: 'America/New_York',

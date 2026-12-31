@@ -5,9 +5,10 @@
  * Fully configurable through whenny.config.ts.
  */
 
-import type { WhennyConfig, DateInput } from '../types'
+import type { WhennyConfig, DateInput, Timezone } from '../types'
 import { getConfig } from '../config'
-import { parseDate, differenceInSeconds } from '../core/utils'
+import { getLocalTimezone, parseDate } from '../core/utils'
+import { civilDayNumber, getZonedParts } from '../core/zoned'
 
 /**
  * Format a date as relative time from now or another reference date
@@ -23,15 +24,15 @@ import { parseDate, differenceInSeconds } from '../core/utils'
  */
 export function relative(
   date: DateInput,
-  options: { from?: DateInput; config?: WhennyConfig } = {}
+  options: { from?: DateInput; config?: WhennyConfig; for?: Timezone } = {}
 ): string {
   const config = options.config ?? getConfig()
   const targetDate = parseDate(date)
-  const referenceDate = options.from ? parseDate(options.from) : new Date()
+  const referenceDate = options.from !== undefined ? parseDate(options.from) : new Date()
 
-  const diffSeconds = differenceInSeconds(targetDate, referenceDate)
-  const absDiff = Math.abs(diffSeconds)
-  const isFuture = diffSeconds > 0
+  const diff = targetDate.getTime() - referenceDate.getTime()
+  const absDiff = Math.floor(Math.abs(diff) / 1000)
+  const isFuture = diff > 0
   const thresholds = config.relative.thresholds
 
   // Just now
@@ -64,17 +65,11 @@ export function relative(
 
   // Days (check for yesterday/tomorrow)
   if (absDiff < thresholds.days) {
-    const days = Math.floor(absDiff / 86400)
-
-    if (days === 1 || (days === 0 && absDiff >= 86400 - 3600)) {
-      // Check if it's actually yesterday/tomorrow
-      const targetDay = targetDate.getDate()
-      const refDay = referenceDate.getDate()
-
-      if (targetDay !== refDay) {
-        return isFuture ? config.relative.tomorrow : config.relative.yesterday
-      }
-    }
+    const zone = options.for ?? (config.defaultTimezone === 'local' ? getLocalTimezone() : config.defaultTimezone)
+    const days = Math.abs(
+      civilDayNumber(getZonedParts(targetDate, zone)) - civilDayNumber(getZonedParts(referenceDate, zone))
+    )
+    if (days === 1) return isFuture ? config.relative.tomorrow : config.relative.yesterday
 
     return isFuture
       ? config.relative.inDays(days || 1)

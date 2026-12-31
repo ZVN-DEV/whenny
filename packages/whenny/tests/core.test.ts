@@ -53,16 +53,12 @@ describe('parseDate', () => {
 
   it('should parse an ISO string', () => {
     const parsed = parseDate('2024-01-15T10:30:00Z')
-    expect(parsed.getFullYear()).toBe(2024)
-    expect(parsed.getMonth()).toBe(0) // January
-    expect(parsed.getDate()).toBe(15)
+    expect(parsed.toISOString()).toBe('2024-01-15T10:30:00.000Z')
   })
 
-  it('should parse a date string without time', () => {
+  it('parses a date-only ISO string as UTC midnight', () => {
     const parsed = parseDate('2024-01-15')
-    expect(parsed.getFullYear()).toBe(2024)
-    expect(parsed.getMonth()).toBe(0)
-    expect(parsed.getDate()).toBe(15)
+    expect(parsed.toISOString()).toBe('2024-01-15T00:00:00.000Z')
   })
 
   it('should parse a Unix timestamp in milliseconds', () => {
@@ -97,7 +93,7 @@ describe('isValidDate', () => {
 // ============================================================================
 
 describe('addTime', () => {
-  const baseDate = new Date('2024-01-15T10:30:00Z')
+  const baseDate = new Date('2024-01-15T10:30:00')
 
   it('should add milliseconds', () => {
     const result = addTime(baseDate, 500, 'milliseconds')
@@ -145,14 +141,14 @@ describe('addTime', () => {
   })
 
   it('should not mutate the original date', () => {
-    const original = new Date('2024-01-15T10:30:00Z')
+    const original = new Date('2024-01-15T10:30:00')
     addTime(original, 5, 'days')
     expect(original.getDate()).toBe(15)
   })
 })
 
 describe('subtractTime', () => {
-  const baseDate = new Date('2024-01-15T10:30:00Z')
+  const baseDate = new Date('2024-01-15T10:30:00')
 
   it('should subtract days', () => {
     const result = subtractTime(baseDate, 5, 'days')
@@ -214,7 +210,7 @@ describe('differenceInDays', () => {
 
 describe('startOfDay', () => {
   it('should return start of day', () => {
-    const date = new Date('2024-01-15T15:30:45.123Z')
+    const date = new Date('2024-01-15T15:30:45.123')
     const result = startOfDay(date)
     expect(result.getHours()).toBe(0)
     expect(result.getMinutes()).toBe(0)
@@ -225,7 +221,7 @@ describe('startOfDay', () => {
 
 describe('endOfDay', () => {
   it('should return end of day', () => {
-    const date = new Date('2024-01-15T15:30:45.123Z')
+    const date = new Date('2024-01-15T15:30:45.123')
     const result = endOfDay(date)
     expect(result.getHours()).toBe(23)
     expect(result.getMinutes()).toBe(59)
@@ -236,14 +232,14 @@ describe('endOfDay', () => {
 
 describe('startOfWeek', () => {
   it('should return start of week (Sunday)', () => {
-    const date = new Date('2024-01-17T15:30:00Z') // Wednesday
+    const date = new Date('2024-01-17T15:30:00') // Wednesday
     const result = startOfWeek(date, 0)
     expect(result.getDay()).toBe(0) // Sunday
     expect(result.getDate()).toBe(14)
   })
 
   it('should return start of week (Monday)', () => {
-    const date = new Date('2024-01-17T15:30:00Z') // Wednesday
+    const date = new Date('2024-01-17T15:30:00') // Wednesday
     const result = startOfWeek(date, 1)
     expect(result.getDay()).toBe(1) // Monday
     expect(result.getDate()).toBe(15)
@@ -252,7 +248,7 @@ describe('startOfWeek', () => {
 
 describe('startOfMonth', () => {
   it('should return first day of month', () => {
-    const date = new Date('2024-01-15T15:30:00Z')
+    const date = new Date('2024-01-15T15:30:00')
     const result = startOfMonth(date)
     expect(result.getDate()).toBe(1)
     expect(result.getHours()).toBe(0)
@@ -261,14 +257,14 @@ describe('startOfMonth', () => {
 
 describe('endOfMonth', () => {
   it('should return last day of month', () => {
-    const date = new Date('2024-01-15T15:30:00Z')
+    const date = new Date('2024-01-15T15:30:00')
     const result = endOfMonth(date)
     expect(result.getDate()).toBe(31) // January has 31 days
     expect(result.getHours()).toBe(23)
   })
 
   it('should handle February in leap year', () => {
-    const date = new Date('2024-02-15T15:30:00Z') // 2024 is a leap year
+    const date = new Date('2024-02-15T15:30:00') // 2024 is a leap year
     const result = endOfMonth(date)
     expect(result.getDate()).toBe(29)
   })
@@ -276,7 +272,7 @@ describe('endOfMonth', () => {
 
 describe('startOfYear', () => {
   it('should return January 1st', () => {
-    const date = new Date('2024-06-15T15:30:00Z')
+    const date = new Date('2024-06-15T15:30:00')
     const result = startOfYear(date)
     expect(result.getMonth()).toBe(0)
     expect(result.getDate()).toBe(1)
@@ -285,7 +281,7 @@ describe('startOfYear', () => {
 
 describe('endOfYear', () => {
   it('should return December 31st', () => {
-    const date = new Date('2024-06-15T15:30:00Z')
+    const date = new Date('2024-06-15T15:30:00')
     const result = endOfYear(date)
     expect(result.getMonth()).toBe(11)
     expect(result.getDate()).toBe(31)
@@ -298,14 +294,14 @@ describe('endOfYear', () => {
 
 describe('isSameDay', () => {
   it('should return true for same day', () => {
-    const a = new Date('2024-01-15T10:00:00Z')
-    const b = new Date('2024-01-15T22:00:00Z')
+    const a = new Date('2024-01-15T10:00:00')
+    const b = new Date('2024-01-15T22:00:00')
     expect(isSameDay(a, b)).toBe(true)
   })
 
   it('should return false for different days', () => {
-    const a = new Date('2024-01-15T10:00:00Z')
-    const b = new Date('2024-01-16T10:00:00Z')
+    const a = new Date('2024-01-15T10:00:00')
+    const b = new Date('2024-01-16T10:00:00')
     expect(isSameDay(a, b)).toBe(false)
   })
 })
@@ -313,7 +309,7 @@ describe('isSameDay', () => {
 describe('isToday', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2024-01-15T12:00:00Z'))
+    vi.setSystemTime(new Date('2024-01-15T12:00:00'))
   })
 
   afterEach(() => {
@@ -321,18 +317,18 @@ describe('isToday', () => {
   })
 
   it('should return true for today', () => {
-    expect(isToday(new Date('2024-01-15T10:00:00Z'))).toBe(true)
+    expect(isToday(new Date('2024-01-15T10:00:00'))).toBe(true)
   })
 
   it('should return false for other days', () => {
-    expect(isToday(new Date('2024-01-14T10:00:00Z'))).toBe(false)
+    expect(isToday(new Date('2024-01-14T10:00:00'))).toBe(false)
   })
 })
 
 describe('isYesterday', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2024-01-15T12:00:00Z'))
+    vi.setSystemTime(new Date('2024-01-15T12:00:00'))
   })
 
   afterEach(() => {
@@ -340,14 +336,14 @@ describe('isYesterday', () => {
   })
 
   it('should return true for yesterday', () => {
-    expect(isYesterday(new Date('2024-01-14T10:00:00Z'))).toBe(true)
+    expect(isYesterday(new Date('2024-01-14T10:00:00'))).toBe(true)
   })
 })
 
 describe('isTomorrow', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2024-01-15T12:00:00Z'))
+    vi.setSystemTime(new Date('2024-01-15T12:00:00'))
   })
 
   afterEach(() => {
@@ -355,31 +351,31 @@ describe('isTomorrow', () => {
   })
 
   it('should return true for tomorrow', () => {
-    expect(isTomorrow(new Date('2024-01-16T10:00:00Z'))).toBe(true)
+    expect(isTomorrow(new Date('2024-01-16T10:00:00'))).toBe(true)
   })
 })
 
 describe('isWeekend', () => {
   it('should return true for Saturday', () => {
-    expect(isWeekend(new Date('2024-01-13T12:00:00Z'))).toBe(true) // Saturday
+    expect(isWeekend(new Date('2024-01-13T12:00:00'))).toBe(true) // Saturday
   })
 
   it('should return true for Sunday', () => {
-    expect(isWeekend(new Date('2024-01-14T12:00:00Z'))).toBe(true) // Sunday
+    expect(isWeekend(new Date('2024-01-14T12:00:00'))).toBe(true) // Sunday
   })
 
   it('should return false for weekdays', () => {
-    expect(isWeekend(new Date('2024-01-15T12:00:00Z'))).toBe(false) // Monday
+    expect(isWeekend(new Date('2024-01-15T12:00:00'))).toBe(false) // Monday
   })
 })
 
 describe('isWeekday', () => {
   it('should return true for Monday', () => {
-    expect(isWeekday(new Date('2024-01-15T12:00:00Z'))).toBe(true)
+    expect(isWeekday(new Date('2024-01-15T12:00:00'))).toBe(true)
   })
 
   it('should return false for Saturday', () => {
-    expect(isWeekday(new Date('2024-01-13T12:00:00Z'))).toBe(false)
+    expect(isWeekday(new Date('2024-01-13T12:00:00'))).toBe(false)
   })
 })
 
@@ -468,7 +464,7 @@ describe('constants', () => {
 // ============================================================================
 
 describe('format', () => {
-  const date = new Date('2024-01-15T15:30:45.123Z')
+  const date = new Date('2024-01-15T15:30:45.123')
 
   it('should format year tokens', () => {
     expect(format(date, '{year}', defaultConfig)).toBe('2024')
@@ -498,7 +494,7 @@ describe('format', () => {
     expect(format(date, '{ampm}', defaultConfig)).toBe('pm')
     expect(format(date, '{AMPM}', defaultConfig)).toBe('PM')
 
-    const morning = new Date('2024-01-15T09:30:00Z')
+    const morning = new Date('2024-01-15T09:30:00')
     expect(format(morning, '{ampm}', defaultConfig)).toBe('am')
     expect(format(morning, '{AMPM}', defaultConfig)).toBe('AM')
   })
@@ -535,7 +531,7 @@ describe('formatISO', () => {
 })
 
 describe('formatPreset', () => {
-  const date = new Date('2024-01-15T15:30:45.123Z')
+  const date = new Date('2024-01-15T15:30:45.123')
 
   it('should format short preset', () => {
     const result = formatPreset(date, 'short', defaultConfig)

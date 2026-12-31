@@ -101,8 +101,8 @@ describe('compare', () => {
     })
 
     it('should correctly identify isSame with day unit', () => {
-      const dateA = new Date('2024-01-15T09:00:00Z')
-      const dateB = new Date('2024-01-15T18:00:00Z')
+      const dateA = new Date('2024-01-15T09:00:00')
+      const dateB = new Date('2024-01-15T18:00:00')
       const result = compare(dateA, dateB, defaultConfig)
       expect(result.isSame('day')).toBe(true)
     })

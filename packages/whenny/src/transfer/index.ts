@@ -11,6 +11,7 @@
  * - Type-safe API
  */
 
+import { zonedDayBounds } from '../core/zoned'
 import type { TransferPayload, Timezone, DateInput, DayBounds } from '../types'
 import {
   parseDate,
@@ -18,7 +19,6 @@ import {
   getTimezoneOffset,
   startOfDay,
   endOfDay,
-  isValidDate,
 } from '../core/utils'
 import {
   WhennyError,
@@ -159,23 +159,7 @@ export function createTransfer(
  * ```
  */
 export function fromTransfer(payload: TransferPayload): ReceivedTransfer {
-  // Validate the payload structure
-  assertValidTransferPayload(payload, 'fromTransfer')
-
-  // Parse and validate the ISO date
-  const date = new Date(payload.iso)
-  if (!isValidDate(date)) {
-    throw new WhennyError(
-      'INVALID_TRANSFER_PAYLOAD',
-      'Transfer payload contains invalid ISO date',
-      {
-        input: payload.iso,
-        operation: 'fromTransfer',
-        expected: 'Valid ISO 8601 date string',
-      }
-    )
-  }
-
+  const date = readTransferDate(payload)
   const { originZone, originOffset } = payload
 
   return {
@@ -194,48 +178,19 @@ export function fromTransfer(payload: TransferPayload): ReceivedTransfer {
     },
 
     inZone(timezone: Timezone): Date {
-      let targetOffset: number
-      try {
-        targetOffset = getTimezoneOffset(date, timezone)
-      } catch {
-        throw new WhennyError(
-          'INVALID_TIMEZONE',
-          `Invalid timezone: "${timezone}"`,
-          {
-            input: timezone,
-            operation: 'ReceivedTransfer.inZone',
-          }
-        )
-      }
-      const offsetMs = targetOffset * 60 * 1000
-      return new Date(date.getTime() + offsetMs)
+      return new Date(date.getTime() + getTimezoneOffset(date, timezone) * 60_000)
     },
 
     startOfDayInOrigin(): Date {
-      // Get the date in origin timezone
-      const inOriginDate = this.inOrigin()
-      // Get start of day in that timezone
-      const startInOrigin = startOfDay(inOriginDate)
-      // Convert back to UTC
-      const offsetMs = originOffset * 60 * 1000
-      return new Date(startInOrigin.getTime() - offsetMs)
+      return zonedDayBounds(date, originZone).start
     },
 
     endOfDayInOrigin(): Date {
-      // Get the date in origin timezone
-      const inOriginDate = this.inOrigin()
-      // Get end of day in that timezone
-      const endInOrigin = endOfDay(inOriginDate)
-      // Convert back to UTC
-      const offsetMs = originOffset * 60 * 1000
-      return new Date(endInOrigin.getTime() - offsetMs)
+      return zonedDayBounds(date, originZone).end
     },
 
     dayBoundsInOrigin(): DayBounds {
-      return {
-        start: this.startOfDayInOrigin(),
-        end: this.endOfDayInOrigin(),
-      }
+      return zonedDayBounds(date, originZone)
     },
 
     toISO(): string {
@@ -243,7 +198,7 @@ export function fromTransfer(payload: TransferPayload): ReceivedTransfer {
     },
 
     transfer(): TransferPayload {
-      return { iso: payload.iso, originZone, originOffset }
+      return { iso: date.toISOString(), originZone, originOffset }
     },
   }
 }
@@ -319,20 +274,26 @@ export function isTransferPayload(value: unknown): value is TransferPayload {
  * ```
  */
 export function validateTransferPayload(value: unknown): asserts value is TransferPayload {
-  assertValidTransferPayload(value, 'validateTransferPayload')
+  readTransferDate(value)
+}
 
-  // Also validate the ISO date
-  const payload = value as TransferPayload
-  const date = new Date(payload.iso)
-  if (!isValidDate(date)) {
-    throw new WhennyError(
-      'INVALID_TRANSFER_PAYLOAD',
-      'Transfer payload contains invalid ISO date',
-      {
-        input: payload.iso,
-        operation: 'validateTransferPayload',
-      }
-    )
+function readTransferDate(value: unknown): Date {
+  assertValidTransferPayload(value, 'fromTransfer')
+  const { iso, originZone, originOffset } = value
+  if (!Number.isFinite(originOffset) || Math.abs(originOffset) >= 1440) {
+    throw new WhennyError('INVALID_TRANSFER_PAYLOAD', 'Invalid offset in minutes')
+  }
+  // Require an explicit instant. A zone-less string would silently use the
+  // receiving machine's zone. Preserve the sender's recorded offset.
+  if (!/^(?:\d{4}|[+-]\d{6})-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso)) {
+    throw new WhennyError('INVALID_TRANSFER_PAYLOAD', 'Expected an ISO timestamp with an offset')
+  }
+  try {
+    const date = parseDate(iso)
+    getTimezoneOffset(date, originZone)
+    return date
+  } catch {
+    throw new WhennyError('INVALID_TRANSFER_PAYLOAD', 'Invalid date or origin time zone')
   }
 }
 
@@ -381,21 +342,7 @@ export function parseTransferOrDate(
     },
 
     inZone(timezone: Timezone): Date {
-      let targetOffset: number
-      try {
-        targetOffset = getTimezoneOffset(date, timezone)
-      } catch {
-        throw new WhennyError(
-          'INVALID_TIMEZONE',
-          `Invalid timezone: "${timezone}"`,
-          {
-            input: timezone,
-            operation: 'PartialReceivedTransfer.inZone',
-          }
-        )
-      }
-      const offsetMs = targetOffset * 60 * 1000
-      return new Date(date.getTime() + offsetMs)
+      return new Date(date.getTime() + getTimezoneOffset(date, timezone) * 60_000)
     },
 
     startOfDayInOrigin(): Date {

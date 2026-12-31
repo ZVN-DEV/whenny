@@ -19,8 +19,9 @@ import {
   differenceInMinutes,
   differenceInHours,
   differenceInDays,
-  isSameDay,
+  getLocalTimezone,
 } from '../core/utils'
+import { boundary } from '../core/operations'
 import { relativeDescription } from '../relative'
 
 /**
@@ -37,7 +38,8 @@ import { relativeDescription } from '../relative'
 export function compare(
   dateA: DateInput,
   dateB: DateInput,
-  config: WhennyConfig = getConfig()
+  config: WhennyConfig = getConfig(),
+  timezone?: string
 ): WhennyComparison {
   const a = parseDate(dateA)
   const b = parseDate(dateB)
@@ -87,19 +89,9 @@ export function compare(
     },
 
     isSame(unit?: 'day' | 'hour' | 'minute' | 'second'): boolean {
-      switch (unit) {
-        case 'day':
-          return isSameDay(a, b)
-        case 'hour':
-          // Use milliseconds for accurate comparison (less than 1 hour apart)
-          return Math.abs(diffMs) < 3600000 // 1 hour in ms
-        case 'minute':
-          return Math.abs(diffMs) < 60000 // 1 minute in ms
-        case 'second':
-          return Math.abs(diffMs) < 1000 // 1 second in ms
-        default:
-          return diffMs === 0
-      }
+      if (!unit) return diffMs === 0
+      const zone = timezone ?? (config.defaultTimezone === 'local' ? getLocalTimezone() : config.defaultTimezone)
+      return b >= boundary(a, unit, zone, 0, false) && b <= boundary(a, unit, zone, 0, true)
     },
   }
 }

@@ -7,7 +7,8 @@
 
 import type {
   DateInput,
-  TimeUnit,
+  DateUnit,
+  Inclusivity,
   Timezone,
   Whenny as WhennyInterface,
   WhennyComparison,
@@ -21,22 +22,16 @@ import { getConfig } from '../config'
 import {
   parseDate,
   isValidDate,
-  addTime,
-  subtractTime,
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  endOfWeek,
-  startOfMonth,
-  endOfMonth,
-  startOfYear,
-  endOfYear,
   getLocalTimezone,
   getTimezoneOffset,
   formatTimezoneOffset,
 } from './utils'
-import { format, formatPreset, formatISO } from './formatter'
-import { relative, from as relativeFrom } from '../relative'
+import { renderFormat, formatISO } from './formatter'
+import { relative } from '../relative'
+import { inZone as parseInZone } from '../timezone'
+import { getZonedParts, zonedDayBounds } from './zoned'
+import { boundary, difference, monthLength, shift } from './operations'
+import { shiftBusinessDays, getWeekStartNumber, isBusinessDate } from '../calendar/business'
 import { smart } from '../smart'
 import { compare, distance } from '../compare'
 import { createTransfer } from '../transfer'
@@ -55,8 +50,9 @@ class WhennyImpl implements WhennyInterface {
     options: { timezone?: Timezone; config?: WhennyConfig; originZone?: Timezone } = {}
   ) {
     this._date = parseDate(input)
-    this._timezone = options.timezone ?? getLocalTimezone()
     this._config = options.config ?? getConfig()
+    const zone = options.timezone ?? this._config.defaultTimezone
+    this._timezone = zone === 'local' ? getLocalTimezone() : zone
     this._originZone = options.originZone ?? this._timezone
   }
 
@@ -90,42 +86,42 @@ class WhennyImpl implements WhennyInterface {
 
   /** Extra small: "2/3" - minimal numeric */
   get xs(): string {
-    return format(this._date, this._config.styles.xs, this._config, this._timezone)
+    return this.format(this._config.styles.xs)
   }
 
   /** Small: "Feb 3" - abbreviated */
   get sm(): string {
-    return format(this._date, this._config.styles.sm, this._config, this._timezone)
+    return this.format(this._config.styles.sm)
   }
 
   /** Medium: "Feb 3, 2026" - default readable */
   get md(): string {
-    return format(this._date, this._config.styles.md, this._config, this._timezone)
+    return this.format(this._config.styles.md)
   }
 
   /** Large: "February 3rd, 2026" - full names */
   get lg(): string {
-    return format(this._date, this._config.styles.lg, this._config, this._timezone)
+    return this.format(this._config.styles.lg)
   }
 
   /** Extra large: "Tuesday, February 3rd, 2026" - includes weekday */
   get xl(): string {
-    return format(this._date, this._config.styles.xl, this._config, this._timezone)
+    return this.format(this._config.styles.xl)
   }
 
   /** Time only: "3:30 PM" */
   get clock(): string {
-    return format(this._date, this._config.styles.time, this._config, this._timezone)
+    return this.format(this._config.styles.time)
   }
 
   /** Sortable: "2026-02-03" - machine-sortable */
   get sortable(): string {
-    return format(this._date, this._config.styles.sortable, this._config, this._timezone)
+    return this.format(this._config.styles.sortable)
   }
 
   /** Log format: "2026-02-03 15:30:45" - for logs */
   get log(): string {
-    return format(this._date, this._config.styles.log, this._config, this._timezone)
+    return this.format(this._config.styles.log)
   }
 
   // ─────────────────────────────────────────────────────────
@@ -133,15 +129,15 @@ class WhennyImpl implements WhennyInterface {
   // ─────────────────────────────────────────────────────────
 
   format(template: string): string {
-    return format(this._date, template, this._config, this._timezone)
+    return renderFormat(this._date, template, this._config, this._timezone, this.parts)
   }
 
   short(): string {
-    return formatPreset(this._date, 'short', this._config, this._timezone)
+    return this.format(this._config.formats.presets.short)
   }
 
   long(): string {
-    return formatPreset(this._date, 'long', this._config, this._timezone)
+    return this.format(this._config.formats.presets.long)
   }
 
   iso(): string {
@@ -149,11 +145,11 @@ class WhennyImpl implements WhennyInterface {
   }
 
   time(): string {
-    return formatPreset(this._date, 'time', this._config, this._timezone)
+    return this.format(this._config.formats.presets.time)
   }
 
   datetime(): string {
-    return formatPreset(this._date, 'datetime', this._config, this._timezone)
+    return this.format(this._config.formats.presets.datetime)
   }
 
   // ─────────────────────────────────────────────────────────
@@ -161,7 +157,7 @@ class WhennyImpl implements WhennyInterface {
   // ─────────────────────────────────────────────────────────
 
   relative(options?: RelativeOptions): string {
-    return relative(this._date, { from: options?.from, config: this._config })
+    return relative(this._date, { from: options?.from, config: this._config, for: this._timezone })
   }
 
   fromNow(): string {
@@ -169,7 +165,7 @@ class WhennyImpl implements WhennyInterface {
   }
 
   from(date: DateInput): string {
-    return relativeFrom(this._date, date, this._config)
+    return this.relative({ from: date })
   }
 
   since(date: DateInput): string {
@@ -192,8 +188,46 @@ class WhennyImpl implements WhennyInterface {
   // COMPARISON
   // ─────────────────────────────────────────────────────────
 
+  diff(other: DateInput, unit: DateUnit = 'milliseconds', precise = false): number {
+    const value = difference(this._date, parseDate(other), unit, this._timezone)
+    return precise ? value : Math.trunc(value) || 0
+  }
+
+  private order(other: DateInput, unit: DateUnit = 'millisecond'): number {
+    const instant = parseDate(other).getTime()
+    if (unit === 'millisecond' || unit === 'milliseconds') return Math.sign(this.valueOf() - instant)
+    if (instant < this.startOf(unit).valueOf()) return 1
+    if (instant > this.endOf(unit).valueOf()) return -1
+    return 0
+  }
+
+  isSame(other: DateInput, unit?: DateUnit): boolean {
+    return this.order(other, unit) === 0
+  }
+
+  isBefore(other: DateInput, unit?: DateUnit): boolean {
+    return this.order(other, unit) < 0
+  }
+
+  isAfter(other: DateInput, unit?: DateUnit): boolean {
+    return this.order(other, unit) > 0
+  }
+
+  isSameOrBefore(other: DateInput, unit?: DateUnit): boolean {
+    return this.order(other, unit) <= 0
+  }
+
+  isSameOrAfter(other: DateInput, unit?: DateUnit): boolean {
+    return this.order(other, unit) >= 0
+  }
+
+  isBetween(start: DateInput, end: DateInput, unit?: DateUnit, inclusivity: Inclusivity = '()'): boolean {
+    const left = inclusivity[0] === '[' ? this.isSameOrAfter(start, unit) : this.isAfter(start, unit)
+    return left && (inclusivity[1] === ']' ? this.isSameOrBefore(end, unit) : this.isBefore(end, unit))
+  }
+
   to(date: DateInput): WhennyComparison {
-    return compare(this._date, date, this._config)
+    return compare(this._date, date, this._config, this._timezone)
   }
 
   distance(date: DateInput): WhennyDistance {
@@ -205,11 +239,7 @@ class WhennyImpl implements WhennyInterface {
   // ─────────────────────────────────────────────────────────
 
   inZone(timezone: Timezone): WhennyInterface {
-    return new WhennyImpl(this._date, {
-      timezone,
-      config: this._config,
-      originZone: this._originZone,
-    })
+    return this.derive(this._date, timezone)
   }
 
   local(): WhennyInterface {
@@ -241,138 +271,85 @@ class WhennyImpl implements WhennyInterface {
   }
 
   startOfDayInOrigin(): Date {
-    const offsetMs = getTimezoneOffset(this._date, this._originZone ?? this._timezone) * 60 * 1000
-    const inOrigin = new Date(this._date.getTime() + offsetMs)
-    const startInOrigin = startOfDay(inOrigin)
-    return new Date(startInOrigin.getTime() - offsetMs)
+    return this.dayBoundsInOrigin().start
   }
 
   endOfDayInOrigin(): Date {
-    const offsetMs = getTimezoneOffset(this._date, this._originZone ?? this._timezone) * 60 * 1000
-    const inOrigin = new Date(this._date.getTime() + offsetMs)
-    const endInOrigin = endOfDay(inOrigin)
-    return new Date(endInOrigin.getTime() - offsetMs)
+    return this.dayBoundsInOrigin().end
   }
 
-  dayBoundsInOrigin(): { start: Date; end: Date } {
-    return {
-      start: this.startOfDayInOrigin(),
-      end: this.endOfDayInOrigin(),
-    }
+  dayBoundsInOrigin() {
+    return zonedDayBounds(this._date, this._originZone ?? this._timezone)
   }
 
-  // ─────────────────────────────────────────────────────────
-  // PARTS
-  // ─────────────────────────────────────────────────────────
+  // The wrapped instant and zone never change, so all getters can share one conversion.
+  private _parts?: ReturnType<typeof getZonedParts>
 
-  get year(): number {
-    return this._date.getFullYear()
+  private get parts() {
+    return this._parts ??= getZonedParts(this._date, this._timezone)
   }
 
-  get month(): number {
-    return this._date.getMonth() + 1
+  get year(): number { return this.parts.year }
+  get month(): number { return this.parts.month }
+  get day(): number { return this.parts.day }
+  get weekday(): number { return this.parts.weekday }
+  get hour(): number { return this.parts.hour }
+  get minute(): number { return this.parts.minute }
+  get second(): number { return this.parts.second }
+  get millisecond(): number { return this._date.getUTCMilliseconds() }
+
+  quarter(): number {
+    return Math.ceil(this.month / 3)
   }
 
-  get day(): number {
-    return this._date.getDate()
+  daysInMonth(): number {
+    return monthLength(this.year, this.month)
   }
 
-  get weekday(): number {
-    return this._date.getDay()
+  isLeapYear(): boolean {
+    return monthLength(this.year, 2) === 29
   }
 
-  get hour(): number {
-    return this._date.getHours()
+  isBusinessDay(): boolean {
+    return isBusinessDate(this.parts, this._config)
   }
 
-  get minute(): number {
-    return this._date.getMinutes()
+  addBusinessDays(days: number): WhennyInterface {
+    return this.derive(shiftBusinessDays(this._date, days, this._config, this._timezone))
   }
 
-  get second(): number {
-    return this._date.getSeconds()
+  subtractBusinessDays(days: number): WhennyInterface {
+    return this.addBusinessDays(-days)
   }
 
-  get millisecond(): number {
-    return this._date.getMilliseconds()
+  nextBusinessDay(): WhennyInterface {
+    return this.addBusinessDays(1)
   }
 
-  // ─────────────────────────────────────────────────────────
-  // CALENDAR OPERATIONS
-  // ─────────────────────────────────────────────────────────
-
-  startOf(
-    unit: 'day' | 'week' | 'month' | 'year',
-    options?: { in?: Timezone }
-  ): WhennyInterface {
-    let result: Date
-
-    switch (unit) {
-      case 'day':
-        result = startOfDay(this._date)
-        break
-      case 'week':
-        result = startOfWeek(this._date)
-        break
-      case 'month':
-        result = startOfMonth(this._date)
-        break
-      case 'year':
-        result = startOfYear(this._date)
-        break
-    }
-
-    return new WhennyImpl(result, {
-      timezone: options?.in ?? this._timezone,
-      config: this._config,
-      originZone: this._originZone,
-    })
+  previousBusinessDay(): WhennyInterface {
+    return this.addBusinessDays(-1)
   }
 
-  endOf(
-    unit: 'day' | 'week' | 'month' | 'year',
-    options?: { in?: Timezone }
-  ): WhennyInterface {
-    let result: Date
-
-    switch (unit) {
-      case 'day':
-        result = endOfDay(this._date)
-        break
-      case 'week':
-        result = endOfWeek(this._date)
-        break
-      case 'month':
-        result = endOfMonth(this._date)
-        break
-      case 'year':
-        result = endOfYear(this._date)
-        break
-    }
-
-    return new WhennyImpl(result, {
-      timezone: options?.in ?? this._timezone,
-      config: this._config,
-      originZone: this._originZone,
-    })
+  private derive(date: Date, timezone = this._timezone): WhennyInterface {
+    return new WhennyImpl(date, { timezone, config: this._config, originZone: this._originZone })
   }
 
-  add(amount: number, unit: TimeUnit): WhennyInterface {
-    const result = addTime(this._date, amount, unit)
-    return new WhennyImpl(result, {
-      timezone: this._timezone,
-      config: this._config,
-      originZone: this._originZone,
-    })
+  startOf(unit: DateUnit, options?: { in?: Timezone }): WhennyInterface {
+    const zone = options?.in ?? this._timezone
+    return this.derive(boundary(this._date, unit, zone, getWeekStartNumber(this._config), false), zone)
   }
 
-  subtract(amount: number, unit: TimeUnit): WhennyInterface {
-    const result = subtractTime(this._date, amount, unit)
-    return new WhennyImpl(result, {
-      timezone: this._timezone,
-      config: this._config,
-      originZone: this._originZone,
-    })
+  endOf(unit: DateUnit, options?: { in?: Timezone }): WhennyInterface {
+    const zone = options?.in ?? this._timezone
+    return this.derive(boundary(this._date, unit, zone, getWeekStartNumber(this._config), true), zone)
+  }
+
+  add(amount: number, unit: DateUnit): WhennyInterface {
+    return this.derive(shift(this._date, amount, unit, this._timezone))
+  }
+
+  subtract(amount: number, unit: DateUnit): WhennyInterface {
+    return this.add(-amount, unit)
   }
 }
 
@@ -415,11 +392,6 @@ export function inZone(
   dateString?: string,
   config?: WhennyConfig
 ): WhennyInterface {
-  if (!dateString) {
-    return new WhennyImpl(new Date(), { timezone, config })
-  }
-
-  // Parse date string and create in the specified timezone
-  const date = parseDate(dateString)
+  const date = parseInZone(timezone, dateString)
   return new WhennyImpl(date, { timezone, config, originZone: timezone })
 }

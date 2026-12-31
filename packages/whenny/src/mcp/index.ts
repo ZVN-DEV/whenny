@@ -5,20 +5,21 @@
  * to AI assistants like Claude, GPT, and others.
  *
  * Usage:
- *   npx whenny mcp
+ *   npx create-whenny mcp
  *
  * Or add to your MCP config:
  *   {
  *     "mcpServers": {
  *       "whenny": {
  *         "command": "npx",
- *         "args": ["whenny", "mcp"]
+ *         "args": ["create-whenny", "mcp"]
  *       }
  *     }
  *   }
  */
 
 import { createWhenny } from '../core/whenny'
+import { version } from '../../package.json'
 import { relative } from '../relative'
 import { smart } from '../smart'
 import { compare } from '../compare'
@@ -387,7 +388,7 @@ export function getMcpTools() {
  */
 export const mcpManifest = {
   name: 'whenny',
-  version: '0.0.1',
+  version,
   description: 'Date formatting and manipulation library optimized for AI',
   tools: getMcpTools(),
 }

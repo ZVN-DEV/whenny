@@ -85,17 +85,17 @@ describe('date parsing edge cases', () => {
     it('should parse ISO 8601 with timezone', () => {
       const date = parseDate('2024-01-15T10:30:00+05:00')
       expect(date).toBeInstanceOf(Date)
-      expect(date.getTime()).not.toBeNaN()
+      expect(date.toISOString()).toBe('2024-01-15T05:30:00.000Z')
     })
 
     it('should parse ISO 8601 with Z timezone', () => {
       const date = parseDate('2024-01-15T10:30:00Z')
-      expect(date.getTime()).not.toBeNaN()
+      expect(date.toISOString()).toBe('2024-01-15T10:30:00.000Z')
     })
 
     it('should parse date-only ISO', () => {
       const date = parseDate('2024-01-15')
-      expect(date.getFullYear()).toBe(2024)
+      expect(date.toISOString()).toBe('2024-01-15T00:00:00.000Z')
     })
 
     it('should parse slash-separated dates (US format)', () => {
@@ -118,19 +118,19 @@ describe('date parsing edge cases', () => {
 
     it('should parse space-separated datetime', () => {
       const date = parseDate('2024-01-15 10:30:00')
-      expect(date.getHours()).toBeDefined()
+      expect(date).toEqual(new Date(2024, 0, 15, 10, 30))
     })
   })
 
   describe('boundary values', () => {
     it('should handle year 1', () => {
       const date = parseDate('0001-01-01')
-      expect(date.getFullYear()).toBe(1)
+      expect(date.toISOString()).toBe('0001-01-01T00:00:00.000Z')
     })
 
     it('should handle year 9999', () => {
       const date = parseDate('9999-12-31')
-      expect(date.getFullYear()).toBe(9999)
+      expect(date.toISOString()).toBe('9999-12-31T00:00:00.000Z')
     })
 
     it('should handle very old timestamps', () => {
@@ -157,35 +157,35 @@ describe('date parsing edge cases', () => {
 describe('month boundary handling', () => {
   it('should handle Jan 31 + 1 month = Feb 28/29', () => {
     // Non-leap year
-    const jan31 = new Date('2023-01-31T12:00:00Z')
+    const jan31 = new Date('2023-01-31T12:00:00')
     const result = addTime(jan31, 1, 'month')
     expect(result.getMonth()).toBe(1) // February
     expect(result.getDate()).toBe(28) // Last day of Feb in non-leap year
   })
 
   it('should handle Jan 31 + 1 month in leap year', () => {
-    const jan31 = new Date('2024-01-31T12:00:00Z')
+    const jan31 = new Date('2024-01-31T12:00:00')
     const result = addTime(jan31, 1, 'month')
     expect(result.getMonth()).toBe(1) // February
     expect(result.getDate()).toBe(29) // Leap year has 29 days
   })
 
   it('should handle Mar 31 - 1 month = Feb 28/29', () => {
-    const mar31 = new Date('2024-03-31T12:00:00Z')
+    const mar31 = new Date('2024-03-31T12:00:00')
     const result = addTime(mar31, -1, 'month')
     expect(result.getMonth()).toBe(1) // February
     expect(result.getDate()).toBe(29) // Leap year
   })
 
   it('should handle adding multiple months', () => {
-    const jan31 = new Date('2024-01-31T12:00:00Z')
+    const jan31 = new Date('2024-01-31T12:00:00')
     const result = addTime(jan31, 3, 'month')
     expect(result.getMonth()).toBe(3) // April
     expect(result.getDate()).toBe(30) // April has 30 days
   })
 
   it('should preserve time when adding months', () => {
-    const date = new Date('2024-01-15T14:30:45Z')
+    const date = new Date('2024-01-15T14:30:45')
     const result = addTime(date, 1, 'month')
     expect(result.getHours()).toBe(14)
     expect(result.getMinutes()).toBe(30)
@@ -198,7 +198,7 @@ describe('month boundary handling', () => {
 
 describe('year boundary handling', () => {
   it('should handle Feb 29 + 1 year = Feb 28', () => {
-    const feb29 = new Date('2024-02-29T12:00:00Z')
+    const feb29 = new Date('2024-02-29T12:00:00')
     const result = addTime(feb29, 1, 'year')
     expect(result.getFullYear()).toBe(2025)
     expect(result.getMonth()).toBe(1) // February
@@ -206,7 +206,7 @@ describe('year boundary handling', () => {
   })
 
   it('should handle Feb 29 - 1 year = Feb 28', () => {
-    const feb29 = new Date('2024-02-29T12:00:00Z')
+    const feb29 = new Date('2024-02-29T12:00:00')
     const result = addTime(feb29, -1, 'year')
     expect(result.getFullYear()).toBe(2023)
     expect(result.getMonth()).toBe(1)
@@ -214,7 +214,7 @@ describe('year boundary handling', () => {
   })
 
   it('should handle Dec 31 + 1 day = Jan 1 next year', () => {
-    const dec31 = new Date('2024-12-31T12:00:00Z')
+    const dec31 = new Date('2024-12-31T12:00:00')
     const result = addTime(dec31, 1, 'day')
     expect(result.getFullYear()).toBe(2025)
     expect(result.getMonth()).toBe(0) // January
@@ -335,7 +335,7 @@ describe('duration edge cases', () => {
 describe('calendar edge cases', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2024-01-15T12:00:00Z'))
+    vi.setSystemTime(new Date('2024-01-15T12:00:00'))
   })
 
   afterEach(() => {
@@ -343,24 +343,24 @@ describe('calendar edge cases', () => {
   })
 
   it('should handle isToday at midnight boundaries', () => {
-    const startOfToday = new Date('2024-01-15T00:00:00Z')
-    const endOfToday = new Date('2024-01-15T23:59:59Z')
+    const startOfToday = new Date('2024-01-15T00:00:00')
+    const endOfToday = new Date('2024-01-15T23:59:59.999')
 
     expect(calendar.isToday(startOfToday)).toBe(true)
     expect(calendar.isToday(endOfToday)).toBe(true)
   })
 
   it('should handle isYesterday correctly', () => {
-    const yesterday = new Date('2024-01-14T12:00:00Z')
-    const twoDaysAgo = new Date('2024-01-13T12:00:00Z')
+    const yesterday = new Date('2024-01-14T12:00:00')
+    const twoDaysAgo = new Date('2024-01-13T12:00:00')
 
     expect(calendar.isYesterday(yesterday)).toBe(true)
     expect(calendar.isYesterday(twoDaysAgo)).toBe(false)
   })
 
   it('should handle isTomorrow correctly', () => {
-    const tomorrow = new Date('2024-01-16T12:00:00Z')
-    const twoDaysFromNow = new Date('2024-01-17T12:00:00Z')
+    const tomorrow = new Date('2024-01-16T12:00:00')
+    const twoDaysFromNow = new Date('2024-01-17T12:00:00')
 
     expect(calendar.isTomorrow(tomorrow)).toBe(true)
     expect(calendar.isTomorrow(twoDaysFromNow)).toBe(false)
@@ -368,14 +368,14 @@ describe('calendar edge cases', () => {
 
   it('should handle leap year in isWeekend', () => {
     // Feb 29, 2024 is a Thursday
-    const feb29 = new Date('2024-02-29T12:00:00Z')
+    const feb29 = new Date('2024-02-29T12:00:00')
     expect(calendar.isWeekend(feb29)).toBe(false)
     expect(calendar.isWeekday(feb29)).toBe(true)
   })
 
   it('should correctly identify business days', () => {
-    const monday = new Date('2024-01-15T12:00:00Z') // Monday
-    const saturday = new Date('2024-01-20T12:00:00Z') // Saturday
+    const monday = new Date('2024-01-15T12:00:00') // Monday
+    const saturday = new Date('2024-01-20T12:00:00') // Saturday
 
     expect(calendar.isBusinessDay(monday)).toBe(true)
     expect(calendar.isBusinessDay(saturday)).toBe(false)
@@ -389,7 +389,7 @@ describe('calendar edge cases', () => {
 describe('smart formatting edge cases', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2024-01-15T12:00:00Z'))
+    vi.setSystemTime(new Date('2024-01-15T12:00:00'))
   })
 
   afterEach(() => {
@@ -407,21 +407,21 @@ describe('smart formatting edge cases', () => {
 
   it('should handle exact bucket boundaries', () => {
     // Exactly 1 hour ago falls into "today" bucket (shows time)
-    const oneHourAgo = new Date('2024-01-15T11:00:00Z')
+    const oneHourAgo = new Date('2024-01-15T11:00:00')
     const result = smart(oneHourAgo, { config: testConfig })
     // At exactly 1 hour boundary, falls into "today" bucket showing time
     expect(result).toMatch(/11:00\s*AM/i)
   })
 
   it('should handle dates in different years', () => {
-    const lastYear = new Date('2023-06-15T12:00:00Z')
+    const lastYear = new Date('2023-06-15T12:00:00')
     const result = smart(lastYear, { config: testConfig })
     expect(result).toContain('2023')
   })
 
   it('should handle future dates', () => {
     // 7 days in the future falls into "this year" bucket (shows month + day)
-    const nextWeek = new Date('2024-01-22T12:00:00Z')
+    const nextWeek = new Date('2024-01-22T12:00:00')
     const result = smart(nextWeek, { config: testConfig })
     expect(result).toBe('Jan 22')
   })

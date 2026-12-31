@@ -6,6 +6,8 @@
  * Pattern Reference:
  * | Pattern | Example   | Description              |
  * |---------|-----------|--------------------------|
+ * | Q, Qo   | 1, 1st    | Quarter                  |
+ * | X, x    |           | Unix seconds, milliseconds |
  * | YYYY    | 2026      | 4-digit year             |
  * | YY      | 26        | 2-digit year             |
  * | MMMM    | February  | Full month name          |
@@ -36,7 +38,11 @@
 
 import type { WhennyConfig, Timezone } from '../types'
 import { getConfig } from '../config'
+import { WhennyError } from '../errors'
+import { clearZoneCache, getZonedParts } from './zoned'
 import {
+  clearLocalZoneCache,
+  getLocalTimezone,
   MONTHS_SHORT,
   MONTHS_FULL,
   WEEKDAYS_SHORT,
@@ -48,112 +54,12 @@ import {
   getTimezoneOffset,
 } from './utils'
 
-/**
- * Date parts extracted in a specific timezone
- */
-interface DateParts {
-  year: number
-  month: number
-  day: number
-  weekday: number
-  hour: number
-  minute: number
-  second: number
-  millisecond: number
-}
+type DateParts = ReturnType<typeof getZonedParts>
 
-// ─────────────────────────────────────────────────────────
-// Intl.DateTimeFormat CACHE
-// ─────────────────────────────────────────────────────────
-
-/**
- * Module-level cache for Intl.DateTimeFormat instances.
- * Creating Intl.DateTimeFormat is expensive; caching by
- * timezone + options key gives ~5-10% speedup on heavy formatting workloads.
- */
-const MAX_FORMATTER_CACHE_SIZE = 100
-const formatterCache = new Map<string, Intl.DateTimeFormat>()
-
-/**
- * Get or create a cached Intl.DateTimeFormat instance.
- *
- * @param timezone - IANA timezone string
- * @param options - Intl.DateTimeFormatOptions (without timeZone, which is added automatically)
- * @returns A cached Intl.DateTimeFormat instance
- */
-function getOrCreateFormatter(
-  timezone: string,
-  options: Intl.DateTimeFormatOptions
-): Intl.DateTimeFormat {
-  const key = `${timezone}:${JSON.stringify(options)}`
-  let fmt = formatterCache.get(key)
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat('en-US', { ...options, timeZone: timezone })
-    if (formatterCache.size >= MAX_FORMATTER_CACHE_SIZE) {
-      // Evict oldest entry (first inserted)
-      const firstKey = formatterCache.keys().next().value
-      if (firstKey !== undefined) formatterCache.delete(firstKey)
-    }
-    formatterCache.set(key, fmt)
-  }
-  return fmt
-}
-
-/**
- * Clear the Intl.DateTimeFormat cache.
- * Useful for testing or freeing memory after processing a large batch.
- */
 export function clearFormatterCache(): void {
-  formatterCache.clear()
-}
-
-/**
- * Get date parts in a specific timezone using Intl.DateTimeFormat
- * This ensures we get the correct time components for the target timezone.
- */
-function getDatePartsInTimezone(date: Date, timezone?: Timezone): DateParts {
-  const tz = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
-
-  const formatter = getOrCreateFormatter(tz, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-
-  const parts = formatter.formatToParts(date)
-  const getPart = (type: string): string => {
-    const part = parts.find((p) => p.type === type)
-    return part ? part.value : ''
-  }
-
-  // Map weekday string to number (0-6, Sunday = 0)
-  const weekdayMap: Record<string, number> = {
-    Sun: 0,
-    Mon: 1,
-    Tue: 2,
-    Wed: 3,
-    Thu: 4,
-    Fri: 5,
-    Sat: 6,
-  }
-  const weekdayStr = getPart('weekday')
-  const weekday = weekdayMap[weekdayStr] ?? 0
-
-  return {
-    year: parseInt(getPart('year'), 10),
-    month: parseInt(getPart('month'), 10) - 1, // 0-indexed
-    day: parseInt(getPart('day'), 10),
-    weekday,
-    hour: parseInt(getPart('hour'), 10),
-    minute: parseInt(getPart('minute'), 10),
-    second: parseInt(getPart('second'), 10),
-    millisecond: date.getMilliseconds(),
-  }
+  clearZoneCache()
+  clearLocalZoneCache()
+  templates.clear()
 }
 
 /**
@@ -163,14 +69,18 @@ type PatternHandler = (parts: DateParts, date: Date, timezone?: Timezone) => str
 
 const patternHandlers: Record<string, PatternHandler> = {
   // Year
-  YYYY: (parts) => parts.year.toString(),
-  YY: (parts) => parts.year.toString().slice(-2),
+  YYYY: (parts) => padZero(parts.year, 4),
+  Q: (parts) => String(Math.ceil(parts.month / 3)),
+  Qo: (parts) => formatOrdinal(Math.ceil(parts.month / 3)),
+  X: (_, date) => String(Math.floor(date.getTime() / 1000)),
+  x: (_, date) => String(date.getTime()),
+  YY: (parts) => padZero(parts.year, 2).slice(-2),
 
   // Month
-  MMMM: (parts) => MONTHS_FULL[parts.month],
-  MMM: (parts) => MONTHS_SHORT[parts.month],
-  MM: (parts) => padZero(parts.month + 1),
-  M: (parts) => (parts.month + 1).toString(),
+  MMMM: (parts) => MONTHS_FULL[parts.month - 1],
+  MMM: (parts) => MONTHS_SHORT[parts.month - 1],
+  MM: (parts) => padZero(parts.month),
+  M: (parts) => parts.month.toString(),
 
   // Weekday
   dddd: (parts) => WEEKDAYS_FULL[parts.weekday],
@@ -206,47 +116,46 @@ const patternHandlers: Record<string, PatternHandler> = {
 
   // Timezone
   ZZ: (_parts, date, timezone) => {
-    const tz = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    const tz = timezone ?? getLocalTimezone()
     return formatTimezoneOffset(getTimezoneOffset(date, tz))
   },
   Z: (_parts, date, timezone) => {
-    const tz = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    const tz = timezone ?? getLocalTimezone()
     return getTimezoneAbbreviation(date, tz)
   },
 }
 
-// Build regex that matches all patterns, longest first
-const patternRegex = new RegExp(
-  '(' +
-    [
-      'YYYY',
-      'MMMM',
-      'dddd',
-      'SSS',
-      'MMM',
-      'ddd',
-      'YY',
-      'MM',
-      'DD',
-      'Do',
-      'HH',
-      'hh',
-      'mm',
-      'ss',
-      'ZZ',
-      'M',
-      'D',
-      'H',
-      'h',
-      'm',
-      's',
-      'A',
-      'a',
-      'Z',
-    ].join('|') +
-    ')',
-  'g'
-)
+// Tokenize once per pattern, never once per date. Templates store only
+// instructions, so the same pattern can serve different zones and configs.
+type Instruction = string | LegacyHandler
+const templates = new Map<string, Instruction[]>()
+const tokens = /\[([^\]]*)\]|\{(\w+)\}|YYYY|MMMM|dddd|SSS|MMM|ddd|YY|MM|DD|Do|HH|hh|mm|ss|ZZ|Qo|[QXxMDHhmsAaZ]/g
+
+function compile(template: string): Instruction[] {
+  const cached = templates.get(template)
+  if (cached) return cached
+  const steps: Instruction[] = []
+  let index = 0
+  for (const match of template.matchAll(tokens)) {
+    const [token, literal, legacy] = match
+    if (match.index! > index) steps.push(template.slice(index, match.index))
+    if (literal !== undefined) steps.push(literal)
+    else if (legacy) {
+      steps.push(Object.prototype.hasOwnProperty.call(legacyTokenHandlers, legacy)
+        ? legacyTokenHandlers[legacy] : token)
+    } else {
+      const handler = patternHandlers[token]
+      steps.push((parts, date, _config, zone) => handler(parts, date, zone))
+    }
+    index = match.index! + token.length
+  }
+  if (index < template.length) steps.push(template.slice(index))
+  if (template.length <= 256) {
+    if (templates.size >= 128) templates.delete(templates.keys().next().value!)
+    templates.set(template, steps)
+  }
+  return steps
+}
 
 /**
  * Format a date using intuitive pattern tokens
@@ -267,51 +176,18 @@ export function format(
   config: WhennyConfig = getConfig(),
   timezone?: Timezone
 ): string {
-  // Get date parts once for efficiency
-  const parts = getDatePartsInTimezone(date, timezone)
+  const zone = timezone ?? (config.defaultTimezone === 'local' ? getLocalTimezone() : config.defaultTimezone)
+  return renderFormat(date, template, config, zone, getZonedParts(date, zone))
+}
 
-  // Escape sequences: [text] and {token} -> placeholders
-  const escapes: string[] = []
-  let result = template
-
-  // Escape [text] sequences
-  result = result.replace(/\[([^\]]*)\]/g, (_, text) => {
-    escapes.push(text)
-    return `\x00${escapes.length - 1}\x00`
-  })
-
-  // Escape {token} sequences (legacy syntax) to process after patterns
-  const legacyTokens: Array<{ token: string; index: number }> = []
-  result = result.replace(/\{(\w+)\}/g, (_, token) => {
-    legacyTokens.push({ token, index: escapes.length })
-    escapes.push(`\x01LEGACY:${token}\x01`)
-    return `\x00${escapes.length - 1}\x00`
-  })
-
-  // Replace all patterns in one pass using regex
-  result = result.replace(patternRegex, (match) => {
-    const handler = patternHandlers[match]
-    return handler ? handler(parts, date, timezone) : match
-  })
-
-  // Restore escaped text and process legacy tokens
-  result = result.replace(/\x00(\d+)\x00/g, (_, indexStr) => {
-    const index = parseInt(indexStr, 10)
-    const escaped = escapes[index]
-
-    // Check if this is a legacy token
-    if (escaped.startsWith('\x01LEGACY:') && escaped.endsWith('\x01')) {
-      const token = escaped.slice(8, -1)
-      const legacyHandler = legacyTokenHandlers[token]
-      if (legacyHandler) {
-        return legacyHandler(parts, date, config, timezone)
-      }
-      return `{${token}}` // Return original if unknown
-    }
-
-    return escaped
-  })
-
+// An immutable Whenny instance already knows its calendar fields.
+export function renderFormat(
+  date: Date, template: string, config: WhennyConfig, zone: Timezone, parts: DateParts
+): string {
+  let result = ''
+  for (const step of compile(template)) {
+    result += typeof step === 'string' ? step : step(parts, date, config, zone)
+  }
   return result
 }
 
@@ -328,9 +204,9 @@ type LegacyHandler = (
 const legacyTokenHandlers: Record<string, LegacyHandler> = {
   year: (parts) => parts.year.toString(),
   yearShort: (parts) => parts.year.toString().slice(-2),
-  month: (parts) => padZero(parts.month + 1),
-  monthShort: (parts) => MONTHS_SHORT[parts.month],
-  monthFull: (parts) => MONTHS_FULL[parts.month],
+  month: (parts) => padZero(parts.month),
+  monthShort: (parts) => MONTHS_SHORT[parts.month - 1],
+  monthFull: (parts) => MONTHS_FULL[parts.month - 1],
   day: (parts) => padZero(parts.day),
   dayOrdinal: (parts) => formatOrdinal(parts.day),
   weekday: (parts) => WEEKDAYS_FULL[parts.weekday],
@@ -349,15 +225,15 @@ const legacyTokenHandlers: Record<string, LegacyHandler> = {
   ampm: (parts) => (parts.hour < 12 ? 'am' : 'pm'),
   AMPM: (parts) => (parts.hour < 12 ? 'AM' : 'PM'),
   timezone: (_parts, date, _config, timezone) => {
-    const tz = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    const tz = timezone ?? getLocalTimezone()
     return getTimezoneAbbreviation(date, tz)
   },
   offset: (_parts, date, _config, timezone) => {
-    const tz = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    const tz = timezone ?? getLocalTimezone()
     return formatTimezoneOffset(getTimezoneOffset(date, tz))
   },
   offsetShort: (_parts, date, _config, timezone) => {
-    const tz = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    const tz = timezone ?? getLocalTimezone()
     const offset = getTimezoneOffset(date, tz)
     const hours = Math.floor(Math.abs(offset) / 60)
     return offset >= 0 ? `+${hours}` : `-${hours}`
@@ -384,7 +260,7 @@ export function formatPreset(
 ): string {
   const template = config.formats.presets[presetName]
   if (!template) {
-    throw new Error(`Unknown format preset: ${presetName}`)
+    throw new WhennyError('INVALID_CONFIG', `Unknown format preset: ${presetName}`)
   }
   return format(date, template, config, timezone)
 }

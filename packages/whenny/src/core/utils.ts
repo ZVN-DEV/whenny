@@ -108,6 +108,15 @@ export function parseDate(input: DateInput): Date {
     assertInputLength(input, 'Date string')
 
     const trimmed = input.trim()
+    // Date.parse normalizes February 30 to March. Validate the original
+    // calendar fields before any explicit offset moves the instant.
+    const isoDay = /^(\d{4}-\d{2}-\d{2})(?=$|[Tt ])/.exec(trimmed)?.[1]
+    if (isoDay) {
+      const candidate = new Date(isoDay)
+      if (!Number.isFinite(candidate.getTime()) || candidate.toISOString().slice(0, 10) !== isoDay) {
+        throw new WhennyError('INVALID_DATE_STRING', 'Invalid ISO calendar date', { input })
+      }
+    }
     if (trimmed === '') {
       throw new WhennyError('INVALID_DATE_STRING', 'Date string cannot be empty', {
         input: '(empty string)',
@@ -728,11 +737,21 @@ export function isWeekday(date: Date): boolean {
 // TIMEZONE UTILITIES
 // ============================================================================
 
-/**
- * Get the local timezone
- */
+// Resolving the device zone creates an Intl formatter. Refresh periodically
+// for browser travel, and immediately on TZ changes in server processes.
+let localZone: { name: string; env?: string; checked: number } | undefined
+
 export function getLocalTimezone(): Timezone {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone
+  const env = typeof process === 'undefined' ? undefined : process.env?.TZ
+  const now = Date.now()
+  if (!localZone || env !== localZone.env || Math.abs(now - localZone.checked) >= 60000) {
+    localZone = { name: Intl.DateTimeFormat().resolvedOptions().timeZone, env, checked: now }
+  }
+  return localZone.name
+}
+
+export function clearLocalZoneCache(): void {
+  localZone = undefined
 }
 
 /**
@@ -749,60 +768,14 @@ export function isServer(): boolean {
   return !isBrowser()
 }
 
-/**
- * Get timezone offset in minutes for a specific timezone at a specific date
- */
-export function getTimezoneOffset(date: Date, timezone: Timezone): number {
-  // Create formatters for UTC and target timezone
-  const utcFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-
-  const tzFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-
-  const utcParts = utcFormatter.formatToParts(date)
-  const tzParts = tzFormatter.formatToParts(date)
-
-  const getPart = (parts: Intl.DateTimeFormatPart[], type: string): number => {
-    const part = parts.find((p) => p.type === type)
-    return part ? parseInt(part.value, 10) : 0
-  }
-
-  const utcMinutes =
-    getPart(utcParts, 'hour') * 60 +
-    getPart(utcParts, 'minute') +
-    getPart(utcParts, 'day') * 24 * 60
-
-  const tzMinutes =
-    getPart(tzParts, 'hour') * 60 +
-    getPart(tzParts, 'minute') +
-    getPart(tzParts, 'day') * 24 * 60
-
-  return tzMinutes - utcMinutes
-}
+export { getTimezoneOffset } from './zoned'
 
 /**
  * Format timezone offset as string (e.g., "-05:00")
  */
 export function formatTimezoneOffset(offsetMinutes: number): string {
   const sign = offsetMinutes >= 0 ? '+' : '-'
-  const absOffset = Math.abs(offsetMinutes)
+  const absOffset = Math.trunc(Math.abs(offsetMinutes))
   const hours = Math.floor(absOffset / 60)
   const minutes = absOffset % 60
   return `${sign}${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
