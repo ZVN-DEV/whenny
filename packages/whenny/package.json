@@ -1,7 +1,7 @@
 {
   "name": "whenny",
   "version": "1.1.0",
-  "description": "A modern date library for the AI era. Own your code. Configure your voice. Never think about timezones again.",
+  "description": "Immutable TypeScript dates with zoned arithmetic, custom business calendars and smart formatting. Zero runtime dependencies.",
   "keywords": [
     "date",
     "time",

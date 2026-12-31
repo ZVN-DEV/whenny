@@ -8,42 +8,30 @@
 
 **[Documentation](https://whenny.dev)** | **[Demo](https://whenny.dev/demo)** | **[npm](https://www.npmjs.com/package/whenny)**
 
-A modern TypeScript date formatting library. Zero dependencies. Own your code.
-
-## How Whenny Is Different
-
-| Feature | Whenny | date-fns | Day.js | Luxon | Tempo |
-|---------|--------|----------|--------|-------|-------|
-| **Own your code** (shadcn-style install) | Yes | No | No | No | No |
-| **Size-based formatting** (.xs .sm .md .lg .xl) | Yes | No | No | No | No |
-| **Configurable voice** (one config for all strings) | Yes | No | No | No | No |
-| **Pre-built themes** (slack, github, discord, etc.) | 8 themes | No | No | No | No |
-| **React hooks** (useRelativeTime, useCountdown) | Yes | No | No | No | No |
-| **MCP server** (AI assistant integration) | Yes | No | No | No | No |
-| **Server/client timezone sync** (Transfer Protocol) | Yes | No | No | No | No |
-| **Smart contextual formatting** (auto-picks best) | Yes | No | No | No | No |
-| Zero production dependencies | Yes | Yes | Yes | Yes | Yes |
-| TypeScript native | Yes | Yes | Yes | Yes | Yes |
-| Locales | 10 | 60+ | 100+ | Intl | Intl |
-| Temporal API support | Yes | No | No | No | No |
-
-Whenny is not trying to replace date-fns or Day.js. It sits on top of the Date API and solves the **display layer** — how dates appear to users. The part every team builds custom.
+Whenny is an immutable TypeScript date library with no runtime dependencies. A business day after Friday might be Saturday, Monday, or Tuesday after a holiday. Define the workweek once and reuse it for scheduling and labels.
 
 ## Installation
 
-### shadcn Style (Copy Code Into Your Project)
-
 ```bash
-npx create-whenny init
-npx create-whenny add relative smart calendar
+npm install whenny
 ```
 
-Code is copied to `src/lib/whenny/`. You own it. Your AI assistant can read and modify it.
+The [core guide](packages/whenny/README.md) covers the current source tree. Check your installed version before using unreleased APIs. React hooks and [editable CLI templates](packages/create-whenny/README.md) are optional.
 
-### npm Package
+## Calendars and deadlines
 
-```bash
-npm install whenny whenny-react
+```ts
+import { whenny } from 'whenny'
+
+const shop = whenny.withConfig({
+  defaultTimezone: 'America/New_York',
+  calendar: { holidays: ['2026-02-09'], weekStartsOn: 'monday' },
+})
+const paid = shop('2026-02-06T20:00Z')
+const ships = paid.nextBusinessDay()
+ships.xl                         // Tuesday, February 10th, 2026
+ships.diff(paid, 'days')         // 4
+paid.format('dddd')              // Friday
 ```
 
 ## Size-Based Formatting (Datewind)
@@ -93,16 +81,7 @@ import { configure } from 'whenny'
 configure(themes.slack)
 ```
 
-| Theme | "5 min ago" | "Yesterday" | Best For |
-|-------|------------|-------------|----------|
-| `casual` | "5 minutes ago" | "Yesterday at 3:45 PM" | Consumer apps |
-| `formal` | "5 minutes ago" | "Yesterday at 15:45" | Business apps |
-| `slack` | "5m" | "Yesterday 3:45 PM" | Chat/messaging |
-| `twitter` | "5m" | "Yesterday" | Social feeds |
-| `discord` | "Today at 3:45 PM" | "Yesterday at 3:45 PM" | Community |
-| `github` | "5 minutes ago" | "yesterday" | Developer tools |
-| `minimal` | "5 min" | "1d" | Dashboards |
-| `technical` | "300s" | "86400s" | Monitoring |
+Available presets: `casual`, `formal`, `slack`, `twitter`, `discord`, `github`, `minimal` and `technical`.
 
 ## Duration Formatting
 
@@ -134,8 +113,8 @@ calendar.addBusinessDays(date, 5) // Date (skips weekends)
 import { compare } from 'whenny'
 
 compare(dateA, dateB).smart()   // "2 days before"
-compare(dateA, dateB).days()    // 2
-compare(dateA, dateB).hours()   // 48
+compare(dateA, dateB).days()    // -2
+compare(dateA, dateB).hours()   // -48
 ```
 
 ## React Hooks
@@ -158,25 +137,25 @@ function Sale({ endsAt }) {
 
 ## Transfer Protocol (Server/Client Timezone Sync)
 
-Solves the #1 timezone bug in SSR apps — server renders UTC, browser shows local time, user sees garbage:
+Keep the original time zone alongside the instant when sending a date to another machine.
 
 ```typescript
 // Server: serialize with timezone context
 import { createTransfer } from 'whenny'
 
-const payload = createTransfer(event.date, { timezone: 'America/New_York' })
-// → { iso: "2026-03-15T15:00:00", originZone: "America/New_York", originOffset: -300 }
+const payload = createTransfer('2026-03-15T19:00:00Z', { timezone: 'America/New_York' })
+// → { iso: "2026-03-15T19:00:00.000Z", originZone: "America/New_York", originOffset: -240 }
 
 // Client: deserialize and format correctly
 import { fromTransfer, whenny } from 'whenny'
 
 const { date, originZone } = fromTransfer(payload)
-whenny(date).inZone(originZone).clock  // "3:00 PM" ← always correct
+whenny(date).inZone(originZone).clock  // "3:00 PM"
 ```
 
 ## Configuration
 
-One file controls every string in your app:
+Pass a configuration to `configure()` at startup or to `whenny.withConfig()` for one customer.
 
 ```typescript
 // whenny.config.ts
@@ -228,7 +207,7 @@ import { parse } from 'whenny/natural'
 parse('tomorrow at 3pm')   // Date object
 parse('next friday')       // Date object
 parse('in 2 hours')        // Date object
-parse('december 25th')     // Date object
+parse('next business day at 3pm') // Respects the selected workweek and holidays
 ```
 
 ## Internationalization
@@ -250,7 +229,7 @@ registerLocale('custom', {
 
 ## Temporal API Support
 
-Whenny accepts `Temporal.Instant` and `Temporal.ZonedDateTime` as inputs, forward-compatible with the TC39 Temporal API (shipping in Chrome 144 and Firefox 139):
+Whenny accepts `Temporal.Instant` and `Temporal.ZonedDateTime` as inputs. It reads the instant from `epochMilliseconds`. Set the display zone separately.
 
 ```typescript
 const instant = Temporal.Now.instant()
@@ -276,23 +255,11 @@ npx create-whenny test-install  # Full integration test
 | [`whenny-react`](packages/whenny-react/) | React hooks (SSR-safe) | [![npm](https://img.shields.io/npm/v/whenny-react.svg)](https://www.npmjs.com/package/whenny-react) |
 | [`create-whenny`](packages/create-whenny/) | CLI (shadcn-style install) | [![npm](https://img.shields.io/npm/v/create-whenny.svg)](https://www.npmjs.com/package/create-whenny) |
 
-## Why Not Just Use date-fns or Day.js?
+## Development
 
-They're great libraries. Use them if you need 60+ locales or 200+ manipulation functions.
+Run `npm ci` and `npm run build` first. Then run `npm test`, `npm run typecheck`, `npm run lint`, `npm run test:coverage` and `npm run test:packages`. The last command installs local archives and checks their TypeScript declarations, CJS and ESM exports, React hooks and CLI. It does not publish.
 
-Use Whenny if you want:
-- **Code you own** — shadcn-style, in your repo, readable by AI
-- **Consistent date voice** — one config instead of scattered format strings
-- **Smart formatting** — automatic "just now" / "yesterday" / "Jan 15" without building it yourself
-- **React hooks** — `useRelativeTime` and `useCountdown` out of the box
-- **Themes** — match Slack, GitHub, Discord style with one line
-- **Timezone sync** — Transfer Protocol solves SSR timezone bugs
-
-## Stats
-
-- 374 tests, TypeScript strict mode, zero production dependencies
-- 10 locales, 8 themes, 10 MCP tools
-- Supports native `Date`, ISO strings, Unix timestamps, and `Temporal` objects
+Run `npm run bench` for local timings, or `npm run bench -- /path/to/previous/dist/index.cjs` for a baseline. Keep Node, the time zone and the machine the same. The benchmark warms each path and reports the median of seven samples, not a guarantee of application latency.
 
 ## License
 

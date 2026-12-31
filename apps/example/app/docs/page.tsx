@@ -211,7 +211,7 @@ function InstallationSection() {
 
       <div className="install-builder">
         <h2 className="text-lg font-medium text-blue-900 mb-2">Copy the source with the CLI</h2>
-        <p className="text-sm text-blue-700 mb-4">The CLI copies smaller, editable templates. For the full API, including <code>calendar.nextBusinessDay</code> and <code>calendar.addBusinessDays</code>, use the npm package above.</p>
+        <p className="text-sm text-blue-700 mb-4">The CLI copies editable templates. The current source includes business calendars in both versions. Use the npm package for the full chainable API and custom smart callbacks.</p>
 
         {/* Step 1: Init */}
         <div className="mb-4">
@@ -570,7 +570,7 @@ whenny(date).from(otherDate)          // "3 days ago"`}</CodeBlock>
 
 function SmartSection() {
   return (
-    <DocSection title="Smart Formatting" cli="smart">
+    <DocSection title="Smart Formatting">
       <p className="text-slate-600 mb-6">Context-aware formatting that automatically picks the best representation.</p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Basic Usage</h2>
@@ -584,6 +584,27 @@ smart(date)
 
 // With timezone context (required on server)
 whenny(date).smart({ for: 'America/New_York' })`}</CodeBlock>
+
+      <h2>Custom labels in the next release</h2>
+      <p>Rules run in order. A number is a cutoff in seconds. A callback can read the local day, workweek and holidays. Its return value is displayed as written.</p>
+      <CodeBlock>{`import { whenny } from 'whenny'
+
+const shop = whenny.withConfig({
+  defaultTimezone: 'America/New_York',
+  calendar: { holidays: ['2026-02-09'] },
+  smart: {
+    futureBuckets: [
+      { when: c => !c.isBusinessDay, show: c => 'Closed ' + c.format('ddd') },
+      { within: 900, show: '[Starting soon]' },
+      { within: 'tomorrow', show: '[Tomorrow at] h:mm A' },
+      { older: true, show: 'ddd, MMM D' },
+    ],
+  },
+})
+
+const order = shop('2026-02-06T17:00Z')
+order.add(3, 'days').smart({ from: order }) // "Closed Mon"
+order.nextBusinessDay().sortable           // "2026-02-10"`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Output Buckets</h2>
       <div className="overflow-x-auto my-4">
@@ -611,8 +632,20 @@ whenny(date).smart({ for: 'America/New_York' })`}</CodeBlock>
 
 function CompareSection() {
   return (
-    <DocSection title="Date Comparison" cli="compare">
-      <p className="text-slate-600 mb-6">Compare two dates and get human-readable descriptions.</p>
+    <DocSection title="Date Comparison">
+      <p className="text-slate-600 mb-6">Compare instants or count calendar days in a chosen time zone.</p>
+      <h2>Chainable comparisons in the next release</h2>
+      <p>Use calendar days for a deadline and elapsed hours for a timer. The same local hour tomorrow can be 23 or 25 hours away.</p>
+      <CodeBlock>{`import { whenny } from 'whenny'
+
+const start = whenny.inZone('America/New_York', '2026-03-07T12:00')
+const end = start.add(1, 'day')
+end.diff(start, 'hours')                 // 23
+end.diff(start, 'days')                  // 1
+end.diff(start, 'weeks', true)           // 1 / 7
+start.isBetween(start, end, 'day', '[)') // true
+start.endOf('quarter').sortable          // "2026-03-31"`}</CodeBlock>
+      <p>Use <code>[]</code> for both endpoints, <code>[)</code> for the start only, <code>(]</code> for the end only, or <code>()</code> for neither. The instance method defaults to neither; <code>calendar.isBetween</code> includes both.</p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Basic Usage</h2>
       <CodeBlock>{`import { compare } from 'whenny'
@@ -830,7 +863,7 @@ calendar.daysSince(pastDate)        // Days since a past date`}</CodeBlock>
 
 function NaturalSection() {
   return (
-    <DocSection title="Natural Language" cli="natural">
+    <DocSection title="Natural Language">
       <p className="text-slate-600 mb-6">Parse human-friendly date expressions into Date objects.</p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Basic Expressions</h2>
@@ -851,6 +884,16 @@ parse('next friday at 10:30')
 parse('in 2 hours')
 parse('in 30 minutes')
 parse('in 3 days')`}</CodeBlock>
+      <h2>Business days in the next release</h2>
+      <CodeBlock>{`import { createConfig } from 'whenny'
+import { parse } from 'whenny/natural'
+
+const config = createConfig({ calendar: { holidays: ['2027-01-01'] } })
+parse('next business day at 3pm', {
+  from: new Date('2026-12-31T17:00Z'),
+  timezone: 'America/New_York',
+  config,
+})?.toISOString() // "2027-01-04T20:00:00.000Z"`}</CodeBlock>
     </DocSection>
   )
 }
@@ -989,7 +1032,7 @@ configure({
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">slack</td><td className="px-4 py-2">Slack-style: "just now", "5 min", "Yesterday at 3:45 PM"</td></tr>
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">twitter</td><td className="px-4 py-2">Ultra-compact: "now", "5m", "1h", "Jan 15"</td></tr>
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">minimal</td><td className="px-4 py-2">Clean: "now", "5m ago", "1d ago"</td></tr>
-            <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">technical</td><td className="px-4 py-2">ISO 8601: "2024-01-15T15:45:00Z"</td></tr>
+            <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">technical</td><td className="px-4 py-2">ISO 8601: "2024-01-15T15:45:00+00:00"</td></tr>
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">discord</td><td className="px-4 py-2">Discord-style: "Today at 3:45 PM"</td></tr>
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">github</td><td className="px-4 py-2">GitHub-style: "now", "2 minutes ago", "on Jan 15, 2024"</td></tr>
           </tbody>

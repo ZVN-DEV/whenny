@@ -1,95 +1,70 @@
-# whenny
+# Whenny
 
-Modern TypeScript date formatting library. Zero dependencies. Own your code.
+An immutable TypeScript date library in the spirit of Moment.js. No runtime dependencies. Use the same calendar to calculate deadlines and explain them to the person reading them.
 
-**[Full Documentation](https://whenny.dev)** | **[GitHub](https://github.com/ZVN-DEV/whenny)** | **[Demo](https://whenny.dev/demo)**
-
-## What Makes Whenny Different
-
-- **shadcn-style install** — `npx create-whenny add smart relative` copies code into your project. You own it.
-- **Size-based formatting** — `whenny(date).lg` instead of `format(date, "MMMM Do, YYYY")`
-- **8 pre-built themes** — Slack, GitHub, Discord, Twitter, and more. One line to match your product.
-- **Configurable voice** — One `whenny.config.ts` controls every output string in your app.
-- **React hooks** — `useRelativeTime` and `useCountdown` with auto-updating, SSR-safe.
-- **MCP server** — AI assistants (Claude, ChatGPT) can use date functions directly.
-- **Transfer Protocol** — Solves server/client timezone sync in SSR apps.
-- **Zero dependencies** — Pure TypeScript, tree-shakeable, 374 tests.
-
-## Quick Start
-
-```typescript
-import { whenny, compare, duration, calendar } from 'whenny'
-
-// Size-based formatting (like Tailwind for dates)
-whenny(date).xs        // "2/3"
-whenny(date).sm        // "Feb 3"
-whenny(date).md        // "Feb 3, 2026"
-whenny(date).lg        // "February 3rd, 2026"
-whenny(date).xl        // "Tuesday, February 3rd, 2026"
-
-// Smart formatting — auto-picks the best representation
-whenny(date).smart()   // "just now" / "5 min ago" / "Yesterday" / "Jan 15"
-
-// Relative time
-whenny(date).relative() // "5 minutes ago"
-
-// Duration
-duration(3661).compact() // "1h 1m 1s"
-
-// Calendar
-calendar.isBusinessDay(date)     // true
-calendar.addBusinessDays(date, 5) // skips weekends
-
-// Comparison
-compare(dateA, dateB).smart()    // "2 days before"
-```
-
-## Themes
-
-```typescript
-import { themes } from 'whenny/themes'
-import { configure } from 'whenny'
-
-configure(themes.slack)   // "5m", "Yesterday 3:45 PM"
-configure(themes.github)  // "5 minutes ago", "yesterday"
-configure(themes.discord) // "Today at 3:45 PM"
-```
-
-## vs date-fns / Day.js / Luxon
-
-| Feature | whenny | date-fns | Day.js | Luxon |
-|---------|--------|----------|--------|-------|
-| Own your code (shadcn-style) | Yes | No | No | No |
-| Size-based formatting | Yes | No | No | No |
-| Configurable voice | Yes | No | No | No |
-| Pre-built themes | 8 | No | No | No |
-| React hooks | Yes | No | No | No |
-| MCP server (AI) | Yes | No | No | No |
-| Smart formatting | Yes | No | No | No |
-| Transfer Protocol | Yes | No | No | No |
-| Zero deps | Yes | Yes | Yes | Yes |
-| Locales | 10 | 60+ | 100+ | Intl |
-
-Whenny is the **display layer** — how dates appear to users. Use it alongside date-fns for manipulation if you need both.
+[Documentation](https://whenny.dev/docs) · [Examples](https://whenny.dev/demo) · [Repository](https://github.com/ZVN-DEV/whenny)
 
 ## Install
 
-```bash
+```sh
 npm install whenny
 ```
 
-Or shadcn-style:
+## Give each shop its own calendar
 
-```bash
-npx create-whenny init
-npx create-whenny add relative smart calendar
+```ts
+import { whenny } from 'whenny'
+
+const shop = whenny.withConfig({
+  defaultTimezone: 'America/New_York',
+  calendar: {
+    weekStartsOn: 'monday',
+    businessDays: ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+    holidays: ['2026-02-07'],
+  },
+  smart: {
+    futureBuckets: [
+      { when: c => !c.isBusinessDay, show: c => 'Closed ' + c.format('ddd') },
+      { within: 900, show: '[Starting soon]' },
+      { within: 'tomorrow', show: '[Tomorrow at] h:mm A' },
+      { older: true, show: 'ddd, MMM D' },
+    ],
+  },
+})
+
+const order = shop('2026-02-06T17:00:00Z')
+order.nextBusinessDay().xl                   // Tuesday, February 10th, 2026
+order.add(1, 'day').smart({ from: order })  // Closed Sat
+order.clock                                  // 12:00 PM
 ```
 
-## Related Packages
+Rules run in order. Numeric cutoffs are exclusive, in seconds. A string is a pattern (escape literal words in brackets); a callback returns the final label. It receives signed `secondsUntil` and `daysUntil`, the viewer's `zone`, `weekday` (Sunday = 0), `hour`, `minute`, `isBusinessDay` and `format(pattern)`. Use `buckets` for past/present and `futureBuckets` for future instants. Finish with `older: true` for a catch-all; unmatched dates return ISO.
 
-- [`whenny-react`](https://www.npmjs.com/package/whenny-react) — React hooks (useRelativeTime, useCountdown)
-- [`create-whenny`](https://www.npmjs.com/package/create-whenny) — CLI for shadcn-style installation + MCP server
+Use `configure()` for app defaults or `whenny.withConfig()` for independent request or customer rules. Business shifts exclude the starting date. `calendar.businessDaysBetween` counts both dates. Supply holidays explicitly as local YYYY-MM-DD strings.
 
-## License
+## Familiar operations, no mutation
 
-MIT — [GitHub](https://github.com/ZVN-DEV/whenny)
+```ts
+import { whenny } from 'whenny'
+
+const start = whenny.inZone('America/New_York', '2026-03-07T12:00')
+const end = start.add(1, 'day')
+end.diff(start, 'hours')                         // 23
+end.diff(start, 'days')                          // 1
+start.isBetween(start, end, 'day', '[)')          // true
+start.endOf('quarter').sortable                  // 2026-03-31
+start.daysInMonth()                              // 31
+start.format('[Q]Q YYYY')                        // Q1 2026
+```
+
+`diff` is signed and truncates toward zero unless the third argument is true. Months use calendar anniversaries. `isSame`, `isBefore`, `isAfter`, `isSameOrBefore` and `isSameOrAfter` accept an optional unit. Instance `isBetween` defaults to open ends; the original standalone `calendar.isBetween` stays inclusive.
+
+## Which time zone?
+
+Use `whenny(instant).inZone(zone)` to change the display zone without moving the instant. Use `whenny.inZone(zone, '2026-09-01T09:00')` for a local appointment. Repeated wall times select the earlier instant; missing times advance by the gap. An explicit offset wins. Bare ISO dates passed to `whenny('YYYY-MM-DD')` retain native UTC-midnight semantics.
+
+For an API round trip, send `createTransfer(instant, { timezone })` and restore with `whenny.fromTransfer(payload)`. Day bounds include the final millisecond and may span fewer or more than 24 hours. Transfer ISO timestamps require a timezone designator.
+
+Use `.xs` through `.xl` for progressively longer dates, `.relative()` for distances, and `.smart()` for contextual labels. Import `parse` from `whenny/natural` or `slack` from `whenny/themes`. [whenny-react](https://www.npmjs.com/package/whenny-react) provides updating React hooks. [create-whenny](https://www.npmjs.com/package/create-whenny) provides editable templates and a local MCP server.
+
+MIT

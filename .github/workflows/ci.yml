@@ -6,13 +6,21 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [18.x, 20.x]
+        node-version: [18.x, 20.x, 22.x, 24.x]
 
     steps:
       - uses: actions/checkout@v4
@@ -32,22 +40,37 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Run tests
-        run: npm test
+      # Call workspaces directly so a cached UTC run cannot mask another TZ.
+      - name: Run all workspace tests in UTC
+        run: TZ=UTC npm test --workspaces --if-present
+
+      - name: Test non-UTC hosts
+        run: |
+          TZ=America/New_York npm test -w whenny -w whenny-react
+          TZ=Asia/Tokyo npm test -w whenny -w whenny-react
+
+      - name: Enforce package coverage thresholds
+        if: matrix.node-version == '24.x'
+        run: TZ=UTC npm run test:coverage -w whenny
 
       - name: Type check
         run: npm run typecheck
 
+      - name: Exercise packed consumers
+        run: node scripts/verify-packages.mjs
+
       - name: Report bundle sizes
-        if: matrix.node-version == '20.x'
+        if: matrix.node-version == '24.x'
         run: |
-          echo "## Bundle Sizes" >> $GITHUB_STEP_SUMMARY
-          echo "| Package | File | Size |" >> $GITHUB_STEP_SUMMARY
-          echo "|---------|------|------|" >> $GITHUB_STEP_SUMMARY
-          for f in packages/whenny/dist/*.js packages/whenny/dist/*.cjs; do
-            if [ -f "$f" ]; then
-              size=$(wc -c < "$f" | tr -d ' ')
-              gzip_size=$(gzip -c "$f" | wc -c | tr -d ' ')
-              echo "| whenny | $(basename $f) | ${size}B (${gzip_size}B gzip) |" >> $GITHUB_STEP_SUMMARY
-            fi
-          done
+          {
+            echo "## Bundle Sizes"
+            echo "| Package | File | Size |"
+            echo "|---------|------|------|"
+            for f in packages/whenny/dist/*.js packages/whenny/dist/*.cjs; do
+              if [ -f "$f" ]; then
+                size=$(wc -c < "$f" | tr -d ' ')
+                gzip_size=$(gzip -c "$f" | wc -c | tr -d ' ')
+                echo "| whenny | $(basename "$f") | ${size}B (${gzip_size}B gzip) |"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

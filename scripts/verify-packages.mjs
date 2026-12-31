@@ -1,0 +1,115 @@
+// Exercise the archives a user installs, not the workspace symlinks.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const require = createRequire(import.meta.url)
+const names = ['whenny', 'whenny-react', 'create-whenny']
+const release = process.argv.includes('--release')
+const packages = names.map(name => require(`../packages/${name}/package.json`))
+if (release) {
+  for (const { name, version } of packages) {
+    assert.equal(process.env.GITHUB_REF_NAME, `v${version}`, `Release tag must match ${name}@${version}`)
+  }
+}
+
+const consumer = `
+import assert from 'node:assert/strict'
+import { whenny, calendar, type Whenny } from 'whenny'
+import { createConfig } from 'whenny/config'
+import { parse } from 'whenny/natural'
+import { slack, themes } from 'whenny/themes'
+import { useCountdown } from 'whenny-react'
+
+const friday: Whenny = whenny(new Date(2026, 1, 6, 12))
+const shop = createConfig({ calendar: { businessDays: ['saturday'] } })
+assert.equal(whenny(calendar.nextBusinessDay(friday, shop)).sortable, '2026-02-07')
+assert.equal(friday.add(1, 'week').sortable, '2026-02-13')
+assert.equal(friday.sortable, '2026-02-06')
+assert.equal(parse('tomorrow', { from: friday.toDate() })?.getDate(), 7)
+assert.equal(typeof slack.relative.minutesAgo, 'function')
+assert.equal(themes.slack, slack)
+assert.equal(typeof useCountdown, 'function')
+
+const storefront = whenny.withConfig({
+  defaultTimezone: 'America/New_York',
+  calendar: {
+    businessDays: ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+    holidays: ['2026-02-07'],
+  },
+  smart: { futureBuckets: [
+    { when: c => !c.isBusinessDay, show: c => 'Closed ' + c.format('ddd') },
+    { within: 900, show: '[Starting soon]' },
+    { older: true, show: 'ddd, MMM D' },
+  ] },
+})
+const order = storefront('2026-02-06T17:00:00Z')
+assert.equal(order.nextBusinessDay().xl, 'Tuesday, February 10th, 2026')
+assert.equal(order.add(1, 'day').smart({ from: order }), 'Closed Sat')
+assert.equal(order.clock, '12:00 PM')
+const start = whenny.inZone('America/New_York', '2026-03-07T12:00')
+const end = start.add(1, 'day')
+assert.equal(end.diff(start, 'hours'), 23)
+assert.equal(end.diff(start, 'days'), 1)
+assert.equal(start.isBetween(start, end, 'day', '[)'), true)
+assert.equal(start.endOf('quarter').sortable, '2026-03-31')
+assert.equal(start.daysInMonth(), 31)
+assert.equal(start.format('[Q]Q YYYY'), 'Q1 2026')
+`
+
+const dir = mkdtempSync(join(root, '.pack-check-'))
+try {
+  const archives = packages.map(({ name }) => {
+    const output = execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', dir], {
+      cwd: join(root, 'packages', name), encoding: 'utf8',
+    })
+    const [archive] = JSON.parse(output)
+    assert.equal(archive.name, name)
+    return join(dir, archive.filename)
+  })
+  const run = (cmd, args) => execFileSync(cmd, args, { cwd: dir, stdio: 'inherit' })
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ private: true }))
+  const peers = ['react', '@types/react', '@types/node'].map(name =>
+    `${name}@${require(`${name}/package.json`).version}`
+  )
+  run('npm', ['install', '--prefix', dir, '--no-audit', '--no-fund', '--ignore-scripts',
+    '--prefer-offline', '--no-package-lock', ...peers, ...archives])
+
+  for (const { name, version } of packages) {
+    const path = join(dir, 'node_modules', name)
+    assert(lstatSync(path).isDirectory(), `Expected a packed installation of ${name}, not a workspace link`)
+    const installed = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8'))
+    assert.equal(installed.version, version)
+    if (name === 'whenny') {
+      assert.deepEqual(Object.keys(installed.dependencies ?? {}), [], 'Core must have no runtime dependencies')
+    }
+  }
+  for (const extension of ['mts', 'cts']) writeFileSync(join(dir, 'consumer.' + extension), consumer)
+  run(process.execPath, [require.resolve('typescript/bin/tsc'), '--strict', '--module', 'NodeNext',
+    '--target', 'ES2020', '--types', 'node', 'consumer.mts', 'consumer.cts'])
+  run(process.execPath, ['consumer.mjs'])
+  run(process.execPath, ['consumer.cjs'])
+  const cli = join(dir, 'node_modules', '.bin', 'create-whenny')
+  const cliOutput = flag => execFileSync(cli, [flag], { cwd: dir, encoding: 'utf8' }).trim()
+  assert.match(cliOutput('--help'), /init/)
+  assert.equal(cliOutput('--version'), require('../packages/create-whenny/package.json').version)
+  // A hoisted workspace dependency could hide an accidental external import.
+  const { importedFiles } = require('typescript').preProcessFile(readFileSync(cli, 'utf8'), true, true)
+  assert(!importedFiles.some(file => /^whenny(\/|$)/.test(file.fileName)), 'CLI must bundle Whenny')
+  execFileSync(process.execPath, ['--test', join(root, 'packages/create-whenny/tests/mcp.test.mjs')], {
+    cwd: dir, stdio: 'inherit', env: { ...process.env, WHENNY_TEST_CLI: cli },
+  })
+
+  if (release) {
+    const output = join(root, '.release')
+    mkdirSync(output)
+    archives.forEach((archive, i) => renameSync(archive, join(output, names[i] + '.tgz')))
+  }
+  console.log('Packed consumers passed for ESM, CommonJS, TypeScript, React exports, CLI and MCP.')
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}
