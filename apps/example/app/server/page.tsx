@@ -52,20 +52,19 @@ export default async function ServerPage() {
             Server-Side Timestamps
           </h1>
           <p className="text-slate-600">
-            How to handle timestamps from browsers around the world. The key insight: <strong>there is one point in time universally, and it's UTC</strong>.
+            A timestamp tells you when. A time zone tells you what someone saw on their clock.
           </p>
         </div>
 
         {/* The Universal Truth */}
         <div className="mb-12">
-          <div className="bg-slate-950 rounded-lg p-6 text-white">
+          <div className="server-time">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-2 h-2 rounded-full bg-green-400" />
               <span className="text-sm text-slate-400 font-mono">Server time at request (UTC)</span>
             </div>
-            <p className="text-base sm:text-3xl font-mono mb-2">{whenny(serverNow).iso()}</p>
+            <p className="server-instant">{whenny(serverNow).iso()}</p>
             <p className="text-slate-400 text-sm">
-              This is the universal truth. Every timestamp from every timezone converts to this moment.
+              This timestamp is in UTC. Keep the original time zone alongside it.
             </p>
           </div>
         </div>
@@ -73,21 +72,21 @@ export default async function ServerPage() {
         {/* The Flow */}
         <div className="mb-12">
           <h2 className="text-lg font-medium text-slate-900 mb-4">The Transfer Protocol Flow (sample)</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-              <div className="text-xs font-medium text-slate-500 uppercase mb-2">1. Browser</div>
+          <div className="flow">
+            <div className="flow-step">
+              <div className="font-medium">1. Browser</div>
               <p className="text-sm text-slate-700">
                 User in New York clicks "Submit" at <strong>2:30 PM EST</strong>
               </p>
             </div>
-            <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-              <div className="text-xs font-medium text-slate-500 uppercase mb-2">2. Transfer</div>
+            <div className="flow-step">
+              <div className="font-medium">2. Transfer</div>
               <p className="text-sm text-slate-700">
                 Whenny creates payload with UTC timestamp + timezone context
               </p>
             </div>
-            <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-              <div className="text-xs font-medium text-slate-500 uppercase mb-2">3. Server</div>
+            <div className="flow-step">
+              <div className="font-medium">3. Server</div>
               <p className="text-sm text-slate-700">
                 Receives <strong>7:30 PM UTC</strong> and knows the New York time zone
               </p>
@@ -104,8 +103,8 @@ export default async function ServerPage() {
 
           <div className="space-y-4">
             {processedEvents.map((event, i) => (
-              <div key={i} className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <div className="p-4 border-b border-slate-100">
+              <div key={i} className="event">
+                <div className="py-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-medium text-slate-900">{event.label}</h3>
@@ -114,7 +113,7 @@ export default async function ServerPage() {
                     <span className="text-sm text-slate-500">{event.serverRelative}</span>
                   </div>
                 </div>
-                <div className="p-4 bg-slate-50">
+                <div className="pb-6">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                     <div>
                       <p className="text-xs text-slate-500 mb-1">UTC (stored)</p>
@@ -188,7 +187,7 @@ whenny(event.datetime).inZone('Europe/London').format('{time}')
         </div>
 
         {/* Key Insight */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-12">
+        <div className="my-12">
           <h3 className="font-medium text-blue-900 mb-2">Key Insight</h3>
           <p className="text-blue-800 text-sm">
             When a user in New York clicks a button at 2:30 PM their time, and a user in Tokyo clicks a button at 4:30 AM their time (the next day), they might be clicking at <em>the exact same moment</em>. UTC is how you know that. The timezone context tells you how to display it back to each user correctly.
@@ -208,12 +207,12 @@ whenny(event.datetime).inZone('Europe/London').format('{time}')
 
 function CodeExample({ title, children }: { title: string; children: string }) {
   return (
-    <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-950">
-      <div className="px-4 py-2 bg-slate-900 border-b border-slate-800">
+    <div className="doc-code">
+      <div className="px-4 py-2 border-b border-slate-200">
         <span className="text-xs font-medium text-slate-400">{title}</span>
       </div>
       <pre className="p-4 overflow-x-auto text-sm leading-relaxed">
-        <code className="text-slate-100 whitespace-pre font-mono">{children}</code>
+        <code className="whitespace-pre font-mono">{children}</code>
       </pre>
     </div>
   )

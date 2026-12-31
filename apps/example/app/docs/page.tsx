@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { whenny } from 'whenny'
+import { DatePlayground } from '../components/date-playground'
 import { CopyButton } from '../components/copy'
 
 type Section = 'installation' | 'upgrading' | 'quickstart' | 'core' | 'formatting' | 'relative' | 'smart' | 'compare' | 'duration' | 'timezone' | 'calendar' | 'natural' | 'react' | 'config' | 'cli'
@@ -8,15 +10,15 @@ type Section = 'installation' | 'upgrading' | 'quickstart' | 'core' | 'formattin
 // Simple copyable code block - no syntax highlighting
 function CodeBlock({ children, title }: { children: string; title?: string }) {
   return (
-    <div className="group relative my-4 rounded-lg overflow-hidden border border-slate-200 bg-slate-900">
+    <div className="doc-code">
       {title && (
-        <div className="px-4 py-2 bg-slate-800 border-b border-slate-700">
+        <div className="px-4 py-2 border-b border-slate-200">
           <span className="text-xs font-medium text-slate-400">{title}</span>
         </div>
       )}
       <div className="flex items-start">
         <pre className="flex-1 min-w-0 p-4 overflow-x-auto text-sm leading-relaxed" tabIndex={0}>
-          <code className="text-slate-100 font-mono whitespace-pre">{children}</code>
+          <code className="font-mono whitespace-pre">{children}</code>
         </pre>
         <CopyButton text={children} className="copy-code" />
       </div>
@@ -135,9 +137,7 @@ function NavItem({ section, active, onClick, children }: { section: Section; act
     <button
       onClick={() => onClick(section)}
       aria-current={isActive ? 'page' : undefined}
-      className={`block w-full text-left px-3 py-1.5 text-sm rounded-md transition-colors ${
-        isActive ? 'bg-slate-100 text-slate-900 font-medium' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-      }`}
+      className="block w-full text-left py-1"
     >
       {children}
     </button>
@@ -150,7 +150,7 @@ function DocSection({ title, children, cli }: { title: string; children: React.R
       <div className="flex flex-wrap gap-4 items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
         {cli && (
-          <code className="px-3 py-1.5 bg-slate-900 text-green-400 text-xs rounded-lg font-mono">
+          <code className="text-sm font-mono">
             npx create-whenny add {cli}
           </code>
         )}
@@ -200,11 +200,11 @@ function InstallationSection() {
 
   return (
     <DocSection title="Installation">
-      <p className="text-slate-600 mb-6">Two ways to add Whenny to your project. Choose your style.</p>
+      <p className="text-slate-600 mb-6">Install the package or copy the source into your project.</p>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8">
-        <h2 className="text-lg font-medium text-blue-900 mb-2">Recommended: shadcn-style (Own Your Code)</h2>
-        <p className="text-sm text-blue-700 mb-4">Copy code directly into your project. Full ownership, full customization.</p>
+      <div className="install-builder">
+        <h2 className="text-lg font-medium text-blue-900 mb-2">Copy the source with the CLI</h2>
+        <p className="text-sm text-blue-700 mb-4">Start with the core, then choose the modules you need. The CLI includes their dependencies.</p>
 
         {/* Step 1: Init */}
         <div className="mb-4">
@@ -216,28 +216,22 @@ function InstallationSection() {
 
         {/* Step 2: Select modules */}
         <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between flex-wrap gap-1 mb-2">
             <p className="text-xs font-medium text-blue-800">Step 2: Select modules</p>
             <div className="flex gap-2">
-              <button onClick={selectAll} className="text-xs text-blue-600 hover:text-blue-800">Select all</button>
+              <button onClick={selectAll} className="py-2 text-sm text-blue-600 hover:underline">Select all</button>
               <span className="text-blue-300">|</span>
-              <button onClick={selectNone} className="text-xs text-blue-600 hover:text-blue-800">Clear</button>
+              <button onClick={selectNone} className="py-2 text-sm text-blue-600 hover:underline">Clear</button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="module-list">
             {modules.map(mod => (
               <button
                 key={mod.name}
                 onClick={() => toggleModule(mod.name)}
                 disabled={mod.required}
                 aria-pressed={mod.required || selectedModules.includes(mod.name)}
-                className={`group p-3 rounded-lg border text-left transition-all ${
-                  mod.required
-                    ? 'bg-slate-100 border-slate-200 cursor-not-allowed'
-                    : selectedModules.includes(mod.name)
-                    ? 'bg-blue-100 border-blue-300 hover:bg-blue-200'
-                    : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                }`}
+                className="module"
                 title={mod.description}
               >
                 <div className="flex items-center gap-2">
@@ -269,7 +263,7 @@ function InstallationSection() {
         </div>}
       </div>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Alternative: npm package</h2>
+      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Install from npm</h2>
       <CodeBlock>{`npm install whenny whenny-react`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Import</h2>
@@ -314,23 +308,23 @@ npx create-whenny update all --force`}</CodeBlock>
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">What&apos;s new in 1.1.0</h2>
       <ul className="space-y-2 text-slate-600 mb-6">
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-blue-700 mt-0.5">+</span>
           <span>4 new locales (pt, it, ko, ar)</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-blue-700 mt-0.5">+</span>
           <span>Temporal API support</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-blue-700 mt-0.5">+</span>
           <span>Faster formatting (Intl.DateTimeFormat caching)</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-blue-700 mt-0.5">+</span>
           <span>Minified builds (37% smaller)</span>
         </li>
         <li className="flex items-start gap-2">
-          <span className="text-green-600 mt-0.5">+</span>
+          <span className="text-blue-700 mt-0.5">+</span>
           <span>MCP tool parameter validation</span>
         </li>
       </ul>
@@ -464,8 +458,9 @@ function FormattingSection() {
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Style Properties (Recommended)</h2>
       <p className="text-slate-600 mb-3">
-        Like Tailwind for dates. Configure once, use everywhere with simple properties.
+        Pick a size to format the sample date below. You can set your own formats in the config.
       </p>
+      <DatePlayground date={whenny('2024-01-15T15:30:00Z').inZone('UTC')} />
       <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z').inZone('UTC')
 
 // T-shirt sizes - no format strings needed

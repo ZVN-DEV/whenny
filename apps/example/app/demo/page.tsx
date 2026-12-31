@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { whenny, duration, calendar, compare } from 'whenny'
+import { DatePlayground } from '../components/date-playground'
 import { useRelativeTime, useCountdown } from 'whenny-react'
 
 export default function DemoPage() {
@@ -13,8 +14,8 @@ export default function DemoPage() {
     <main className="inner demo min-h-screen py-12 px-5">
       <div className="max-w-5xl mx-auto">
         <div className="mb-12">
-          <h1>Whenny Demo</h1>
-          <p className="text-lg mt-4">Live examples using the date and time on your device.</p>
+          <h1>Whenny in use</h1>
+          <p className="text-lg mt-4">These examples use your device’s clock. Change the size to see how much of today fits.</p>
         </div>
         {mounted ? <Examples /> : <p role="status">Loading local time...</p>}
       </div>
@@ -48,35 +49,36 @@ function Examples() {
 
   return (
     <div className="space-y-16">
+      <DatePlayground date={whenny(now)} />
       {/* Smart Formatting */}
-      <Section title="Smart Formatting" description="Context-aware formatting that automatically picks the best representation based on how far away the date is.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <DemoCard
+      <Section title="Smart Formatting" description="A recent comment can say “just now.” An older one needs a date.">
+        <div className="example-rows">
+          <ExampleRow
             label="Just now"
             code="whenny(now).smart()"
             result={whenny(now).smart()}
           />
-          <DemoCard
+          <ExampleRow
             label="5 minutes ago"
             code="whenny(fiveMinutesAgo).smart()"
             result={whenny(fiveMinutesAgo).smart()}
           />
-          <DemoCard
+          <ExampleRow
             label="1 hour ago"
             code="whenny(oneHourAgo).smart()"
             result={whenny(oneHourAgo).smart()}
           />
-          <DemoCard
+          <ExampleRow
             label="Yesterday"
             code="whenny(yesterday).smart()"
             result={whenny(yesterday).smart()}
           />
-          <DemoCard
+          <ExampleRow
             label="Last week"
             code="whenny(lastWeek).smart()"
             result={whenny(lastWeek).smart()}
           />
-          <DemoCard
+          <ExampleRow
             label="Next week"
             code="whenny(nextWeek).smart()"
             result={whenny(nextWeek).smart()}
@@ -86,62 +88,59 @@ function Examples() {
 
       {/* Relative Time */}
       <Section title="Relative Time" description="Human-readable time distances, with an auto-updating React hook.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label="Past (5 min ago)"
             code="whenny(fiveMinutesAgo).relative()"
             result={whenny(fiveMinutesAgo).relative()}
           />
-          <DemoCard
+          <ExampleRow
             label="Past (yesterday)"
             code="whenny(yesterday).relative()"
             result={whenny(yesterday).relative()}
           />
-          <DemoCard
+          <ExampleRow
             label="Future (next week)"
             code="whenny(nextWeek).relative()"
             result={whenny(nextWeek).relative()}
           />
-          <DemoCard
+          <ExampleRow
             label="Future (next month)"
             code="whenny(nextMonth).relative()"
             result={whenny(nextMonth).relative()}
           />
         </div>
-        <div className="mt-4 p-4 bg-green-50 rounded-lg border border-green-200">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-2 py-0.5 rounded text-xs bg-green-500/20 text-green-700 font-medium">LIVE</span>
-            <span className="text-sm text-green-800 font-medium">useRelativeTime hook</span>
-          </div>
-          <p className="text-2xl font-semibold text-green-900">{autoUpdatingTime}</p>
-          <p className="text-xs text-green-600 mt-2">This value updates automatically based on the interval you configure</p>
+        <div className="hook-example">
+          <code>useRelativeTime(fiveMinutesAgo)</code>
+          <p>{autoUpdatingTime}</p>
+          <span>This React hook updates the time at the interval you choose.</span>
         </div>
       </Section>
 
       {/* Formatting */}
       <Section title="Format Presets" description="Built-in presets for common formatting needs, plus custom templates with tokens.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label="Short"
             code="whenny(now).short()"
             result={whenny(now).short()}
           />
-          <DemoCard
+          <ExampleRow
             label="Long"
             code="whenny(now).long()"
             result={whenny(now).long()}
           />
-          <DemoCard
+          <ExampleRow
             label="Time"
             code="whenny(now).time()"
             result={whenny(now).time()}
           />
-          <DemoCard
+          <ExampleRow
             label="DateTime"
             code="whenny(now).datetime()"
             result={whenny(now).datetime()}
           />
-          <DemoCard
+          <ExampleRow
             label="ISO"
             code="whenny(now).iso()"
             result={whenny(now).iso()}
@@ -150,46 +149,46 @@ function Examples() {
       </Section>
 
       {/* Datewind Styles */}
-      <Section title="Datewind Styles" description="Like Tailwind for dates. Semantic styles configured once, used everywhere with simple properties.">
-        <div className="grid sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          <DemoCard
+      <Section title="Datewind Styles" description="Set the five sizes in your config. Change them once and every date follows.">
+        <div className="example-rows">
+          <ExampleRow
             label=".xs"
             code="whenny(now).xs"
             result={whenny(now).xs}
           />
-          <DemoCard
+          <ExampleRow
             label=".sm"
             code="whenny(now).sm"
             result={whenny(now).sm}
           />
-          <DemoCard
+          <ExampleRow
             label=".md"
             code="whenny(now).md"
             result={whenny(now).md}
           />
-          <DemoCard
+          <ExampleRow
             label=".lg"
             code="whenny(now).lg"
             result={whenny(now).lg}
           />
-          <DemoCard
+          <ExampleRow
             label=".xl"
             code="whenny(now).xl"
             result={whenny(now).xl}
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label=".clock"
             code="whenny(now).clock"
             result={whenny(now).clock}
           />
-          <DemoCard
+          <ExampleRow
             label=".sortable"
             code="whenny(now).sortable"
             result={whenny(now).sortable}
           />
-          <DemoCard
+          <ExampleRow
             label=".log"
             code="whenny(now).log"
             result={whenny(now).log}
@@ -212,23 +211,23 @@ md: 'D MMM YYYY',
 
       {/* Custom Patterns */}
       <Section title="Custom Patterns" description="Moment.js-style patterns when you need full control.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label="ISO Date"
             code="whenny(now).format('YYYY-MM-DD')"
             result={whenny(now).format('YYYY-MM-DD')}
           />
-          <DemoCard
+          <ExampleRow
             label="Full Date"
             code="whenny(now).format('dddd, MMMM Do')"
             result={whenny(now).format('dddd, MMMM Do')}
           />
-          <DemoCard
+          <ExampleRow
             label="Time"
             code="whenny(now).format('h:mm A')"
             result={whenny(now).format('h:mm A')}
           />
-          <DemoCard
+          <ExampleRow
             label="With Text"
             code="whenny(now).format('[Today is] dddd')"
             result={whenny(now).format('[Today is] dddd')}
@@ -244,23 +243,23 @@ md: 'D MMM YYYY',
 
       {/* Comparison */}
       <Section title="Date Comparison" description="Compare two dates and get human-readable descriptions of the difference.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label="Smart comparison"
             code="compare(yesterday, now).smart()"
             result={compare(yesterday, now).smart()}
           />
-          <DemoCard
+          <ExampleRow
             label="Days difference"
             code="compare(yesterday, now).days()"
             result={`${compare(yesterday, now).days()} days`}
           />
-          <DemoCard
+          <ExampleRow
             label="Hours difference"
             code="compare(yesterday, now).hours()"
             result={`${compare(yesterday, now).hours()} hours`}
           />
-          <DemoCard
+          <ExampleRow
             label="Days between"
             code="compare(lastWeek, nextWeek).days()"
             result={`${compare(lastWeek, nextWeek).days()} days`}
@@ -270,40 +269,40 @@ md: 'D MMM YYYY',
 
       {/* Duration */}
       <Section title="Duration Formatting" description="Format time durations (in seconds) in various styles.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label="Long"
             code="duration(3661).long()"
             result={duration(3661).long()}
           />
-          <DemoCard
+          <ExampleRow
             label="Compact"
             code="duration(3661).compact()"
             result={duration(3661).compact()}
           />
-          <DemoCard
+          <ExampleRow
             label="Clock"
             code="duration(3661).clock()"
             result={duration(3661).clock()}
           />
-          <DemoCard
+          <ExampleRow
             label="Human"
             code="duration(7200).human()"
             result={duration(7200).human()}
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label="45 seconds"
             code="duration(45).long()"
             result={duration(45).long()}
           />
-          <DemoCard
+          <ExampleRow
             label="2 hours"
             code="duration(7200).human()"
             result={duration(7200).human()}
           />
-          <DemoCard
+          <ExampleRow
             label="1 day"
             code="duration(86400).human()"
             result={duration(86400).human()}
@@ -313,15 +312,15 @@ md: 'D MMM YYYY',
 
       {/* Countdown */}
       <Section title="Countdown Timer" description="Live countdown to a future date using the useCountdown hook.">
-        <div className="p-8 bg-slate-900 rounded-xl text-white">
-          <p className="text-blue-100 mb-2">Countdown to New Year {whenny(nextYear).format('YYYY')}</p>
+        <div className="countdown">
+          <p className="mb-4">Countdown to New Year {whenny(nextYear).format('YYYY')}</p>
           <div className="flex flex-wrap gap-4 mb-4">
             <CountdownUnit value={countdown.days} label="Days" />
             <CountdownUnit value={countdown.hours} label="Hours" />
             <CountdownUnit value={countdown.minutes} label="Minutes" />
             <CountdownUnit value={countdown.seconds} label="Seconds" />
           </div>
-          <code className="text-blue-200 text-sm">
+          <code className="text-sm">
             useCountdown(targetDate) → {`{ days: ${countdown.days}, hours: ${countdown.hours}, minutes: ${countdown.minutes}, seconds: ${countdown.seconds} }`}
           </code>
         </div>
@@ -329,50 +328,50 @@ md: 'D MMM YYYY',
 
       {/* Calendar Helpers */}
       <Section title="Calendar Helpers" description="Utility functions for common calendar operations.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label="Is today?"
             code="calendar.isToday(now)"
             result={calendar.isToday(now) ? 'true ✓' : 'false'}
             highlight={calendar.isToday(now)}
           />
-          <DemoCard
+          <ExampleRow
             label="Is weekend?"
             code="calendar.isWeekend(now)"
             result={calendar.isWeekend(now) ? 'true ✓' : 'false'}
             highlight={calendar.isWeekend(now)}
           />
-          <DemoCard
+          <ExampleRow
             label="Is business day?"
             code="calendar.isBusinessDay(now)"
             result={calendar.isBusinessDay(now) ? 'true ✓' : 'false'}
             highlight={calendar.isBusinessDay(now)}
           />
-          <DemoCard
+          <ExampleRow
             label="Is past?"
             code="calendar.isPast(yesterday)"
             result={calendar.isPast(yesterday) ? 'true ✓' : 'false'}
             highlight={calendar.isPast(yesterday)}
           />
-          <DemoCard
+          <ExampleRow
             label="Is future?"
             code="calendar.isFuture(nextWeek)"
             result={calendar.isFuture(nextWeek) ? 'true ✓' : 'false'}
             highlight={calendar.isFuture(nextWeek)}
           />
-          <DemoCard
+          <ExampleRow
             label="Days until next week"
             code="calendar.daysUntil(nextWeek)"
             result={`${calendar.daysUntil(nextWeek)} days`}
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <DemoCard
+        <div className="example-rows">
+          <ExampleRow
             label="Start of month"
             code="calendar.startOf(now, 'month')"
             result={whenny(calendar.startOf(now, 'month')).format('{monthFull} {day}, {year}')}
           />
-          <DemoCard
+          <ExampleRow
             label="End of month"
             code="calendar.endOf(now, 'month')"
             result={whenny(calendar.endOf(now, 'month')).format('{monthFull} {day}, {year}')}
@@ -382,8 +381,8 @@ md: 'D MMM YYYY',
 
       {/* Installation */}
       <Section title="Installation" description="Two ways to add Whenny to your project.">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
+        <div className="demo-install">
+          <div>
             <h3 className="font-semibold text-slate-900 mb-2">NPM Package</h3>
             <p className="text-sm text-slate-500 mb-4">
               Traditional installation as a dependency.
@@ -392,7 +391,7 @@ md: 'D MMM YYYY',
               <code>npm install whenny whenny-react</code>
             </pre>
           </div>
-          <div className="bg-white rounded-xl border-2 border-blue-200 p-6">
+          <div>
             <h3 className="font-semibold text-slate-900 mb-2">shadcn Style (Recommended)</h3>
             <p className="text-sm text-slate-500 mb-4">
               Copy code directly into your project for full ownership.
@@ -426,7 +425,7 @@ function Section({
   )
 }
 
-function DemoCard({
+function ExampleRow({
   label,
   code,
   result,
@@ -438,19 +437,19 @@ function DemoCard({
   highlight?: boolean
 }) {
   return (
-    <div className={`p-4 rounded-lg border ${highlight ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'}`}>
-      <p className="text-sm font-medium text-slate-700 mb-1">{label}</p>
-      <code className="text-xs text-slate-500 block mb-2 break-words" title={code}>{code}</code>
-      <p className={`text-lg font-semibold ${highlight ? 'text-green-700' : 'text-slate-900'}`}>{result}</p>
+    <div className="example-row">
+      <p>{label}</p>
+      <code>{code}</code>
+      <output className={highlight ? 'positive' : undefined}>{result}</output>
     </div>
   )
 }
 
 function CountdownUnit({ value, label }: { value: number; label: string }) {
   return (
-    <div className="bg-white/10 backdrop-blur px-6 py-3 rounded-lg text-center min-w-[80px]">
+    <div className="countdown-unit">
       <p className="text-4xl font-bold">{value}</p>
-      <p className="text-blue-200 text-sm">{label}</p>
+      <p className="text-sm">{label}</p>
     </div>
   )
 }

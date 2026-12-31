@@ -47,34 +47,14 @@ export default function BlogPostPage() {
           </h1>
           <p className="text-xl text-slate-600 mb-6">{post.subtitle}</p>
 
-          {/* Author and meta */}
-          <div className="flex items-center gap-4 pb-6 border-b border-slate-200">
-            <div className="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center text-white font-semibold text-sm">
-              {post.author.charAt(0)}
-            </div>
-            <div>
-              <p className="font-medium text-slate-900">{post.author}</p>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-                <time dateTime={post.publishDate}>
-                  {whenny(new Date(post.publishDate + 'T12:00:00')).lg}
-                </time>
-                <span>·</span>
-                <span>{post.readTime}</span>
-              </div>
-            </div>
+          <div className="byline">
+            <time dateTime={post.publishDate}>
+              {whenny(post.publishDate + 'T12:00:00').lg}
+            </time>
+            <span>{post.author}</span>
+            <span>{post.readTime}</span>
           </div>
-
-          {/* Tags */}
-          <div className="flex flex-wrap gap-2 mt-6">
-            {post.tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-2.5 py-1 text-xs bg-slate-100 text-slate-600 rounded-full"
-              >
-                #{tag}
-              </span>
-            ))}
-          </div>
+          <p className="tags">{post.tags.map(tag => '#' + tag).join('  ')}</p>
         </header>
 
         {/* Content */}
@@ -143,7 +123,7 @@ export default function BlogPostPage() {
               {prevPost ? (
                 <Link
                   href={`/blog/${prevPost.slug}`}
-                  className="group flex flex-col p-4 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all"
+                  className="group flex flex-col py-4"
                 >
                   <span className="text-xs text-slate-400 mb-1 flex items-center gap-1">
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -161,7 +141,7 @@ export default function BlogPostPage() {
               {nextPost ? (
                 <Link
                   href={`/blog/${nextPost.slug}`}
-                  className="group flex flex-col items-end p-4 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all text-right"
+                  className="group flex flex-col items-end py-4 text-right"
                 >
                   <span className="text-xs text-slate-400 mb-1 flex items-center gap-1">
                     Next
