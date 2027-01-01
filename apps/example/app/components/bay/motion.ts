@@ -1,3 +1,4 @@
+import { birds } from './gulls'
 import { fade, type Sunlight } from './sunlight'
 import { lighting, surface, tall, type Print } from './print'
 
@@ -37,36 +38,6 @@ export function celestial(print: Print, image: HTMLImageElement, sun: Sunlight) 
   return disk.canvas
 }
 
-function birds(ctx: Ctx, print: Print, t: number) {
-  const { bird, layout, width } = print
-  const portrait = layout === tall
-  const x0 = portrait ? -.05 : .485
-  const speed = portrait ? 28 : 33
-  const span = width * (1.15 - x0)
-  for (let i = 0; i < 4; i++) {
-    const x = x0 * width + ((span * (portrait ? .28 : .16) + t * speed + [0, -43, 58, 18][i]) % span)
-    const y = (portrait ? 1193 : 281) + [0, 56, 27, 103][i]
-      + Math.sin(t * .51 + i * 1.7) * 19 + Math.cos(t * .22) * 26
-    const phase = t * (3.7 + i * .34) + i * 3
-    const flap = Math.sin(phase) * fade(-.3, .52, Math.sin(t * .9 + i)) * .65
-    const size = [1, .52, .68, .46][i] * (.91 + .12 * Math.sin(t * .23 + i))
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.scale(size, size)
-    ctx.rotate(.08 + .1 * Math.cos(t * .78 + i))
-    ctx.globalAlpha = fade(x0, x0 + .11, x / width)
-    const half = bird.width / 2
-    for (const side of [-1, 1]) {
-      ctx.save()
-      ctx.transform(1, side * flap, 0, 1, 0, 0)
-      const left = side < 0 ? -half : 0
-      ctx.drawImage(bird, left + half, 0, half, bird.height, left, -bird.height * .56, half, bird.height)
-      ctx.restore()
-    }
-    ctx.restore()
-  }
-}
-
 // Fixed, irregular flecks, like ink left on the screen between impressions.
 function scatter(index: number) {
   const a = Math.sin(index * 78.233) * 43758.5453
@@ -94,8 +65,13 @@ function sky(ctx: Ctx, print: Print, sun: Sunlight, disk: HTMLCanvasElement, t: 
   glow.addColorStop(1, '#ffecd300')
   ctx.fillStyle = glow
   ctx.fillRect(x - radius * 1.65, y - radius * 1.65, 3.3 * radius, 3.3 * radius)
-  if (daylight > .05) birds(ctx, print, t)
   ctx.drawImage(disk, x - radius, y - radius)
+  if (daylight > 0) {
+    ctx.save()
+    ctx.globalAlpha = fade(0, .24, daylight)
+    birds(ctx, width, layout === tall, t, { x, y, radius })
+    ctx.restore()
+  }
 }
 
 function sea(ctx: Ctx, print: Print, plate: HTMLCanvasElement, sun: Sunlight, t: number) {

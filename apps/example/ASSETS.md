@@ -8,7 +8,8 @@ uses Instrument Sans at weight 610.
 The two original coastal prints, [landscape](public/whenny-bay.webp) and
 [portrait](public/whenny-bay-tall.webp), were generated for Whenny with OpenAI
 Image Generation and are included under the same MIT license. The animation
-uses the grain, gulls and shoreline from those prints. The dial and hands
+uses the grain and shoreline from those prints. The gulls are original canvas
+silhouettes with articulated wings based on the printed flock. The dial and hands
 are SVG. The original stills remain the fallback and the social preview.
 
 The sky follows estimated solar elevation in the browser’s time zone.

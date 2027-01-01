@@ -56,32 +56,11 @@ export function lighting({ altitude, eastWest }: Sunlight) {
   return { sky, daylight, blueHour, brightness, dark }
 }
 
-// Extract the largest bird's brushwork as an alpha silhouette. Its two
-// wings can then turn independently, without another image request.
-function gull(pixels: ImageData, portrait: boolean) {
-  const [sx, sy, w, h] = portrait ? [244, 1180, 73, 45] : [895, 287, 92, 50]
-  const bird = surface(w, h)
-  const feather = bird.createImageData(w, h)
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const source = ((sy + y) * pixels.width + sx + x) * 4
-      const dest = 4 * (y * w + x)
-      feather.data[dest] = 24
-      feather.data[dest + 1] = 30
-      feather.data[dest + 2] = 42
-      feather.data[dest + 3] = (218 - pixels.data[source]) * 1.45
-    }
-  }
-  bird.putImageData(feather, 0, 0)
-  return bird.canvas
-}
-
 export function separatePrint(img: HTMLImageElement, layout: typeof wide) {
   const { naturalWidth: width, naturalHeight: height } = img
   const print = surface(width, height)
   print.drawImage(img, 0, 0)
   const pixels = print.getImageData(0, 0, width, height)
-  const bird = gull(pixels, layout === tall)
   const [cx, cy, rx, ry] = layout.disk
   const [left, top, right, bottom] = layout.flock
   const { data } = pixels
@@ -101,7 +80,7 @@ export function separatePrint(img: HTMLImageElement, layout: typeof wide) {
       }
     }
   }
-  return { pixels, bird, width, height, layout, water: new Path2D(layout.water) }
+  return { pixels, width, height, layout, water: new Path2D(layout.water) }
 }
 
 export type Print = ReturnType<typeof separatePrint>
