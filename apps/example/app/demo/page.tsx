@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { whenny, duration, calendar, compare } from 'whenny'
+import { Workweek } from '../components/workweek'
 import { DatePlayground } from '../components/date-playground'
 import { useRelativeTime, useCountdown } from 'whenny-react'
 
@@ -50,6 +51,9 @@ function Examples() {
   return (
     <div className="space-y-16">
       <DatePlayground date={whenny(now)} />
+      <Section title="Custom workweeks" description="Choose the days you work and see which day comes next.">
+        <Workweek />
+      </Section>
       {/* Smart Formatting */}
       <Section title="Smart Formatting" description="A recent comment can say “just now.” An older one needs a date.">
         <div className="example-rows">

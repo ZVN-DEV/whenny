@@ -6,7 +6,7 @@ import './globals.css'
 import './reading.css'
 
 const title = 'Whenny | A TypeScript date library in the spirit of Moment.js'
-const description = 'Chain date operations without changing the original. Define your workweek, parse natural language, and choose when timestamps switch from relative time to a date.'
+const description = 'Whenny is an immutable TypeScript date library in the spirit of Moment.js. Build your calendar, time zone, and formatting rules into every date.'
 const url = 'https://whenny.dev'
 
 export const metadata: Metadata = {
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Whenny: one business day after Friday depends on your workweek.',
+        alt: 'Whenny: Dates that think like your app. A clock rises over a coastal landscape.',
       },
     ],
   },
@@ -124,7 +124,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

@@ -5,6 +5,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { calendar, createConfig, whenny, type DayOfWeek } from 'whenny'
 import { CopyButton } from './copy'
 import { DateType } from './date-type'
+import './workweek.css'
 
 // A sample Monday at local noon keeps this example independent of the server zone.
 const monday = whenny(new Date(2026, 1, 2, 12))
@@ -43,7 +44,7 @@ whenny(next).format('dddd') // "${next.format('dddd')}"`
 
   return (
     <div className="workweek">
-      <h1>
+      <p className="week-question">
         One business day after{' '}
         <span className="day-select">
           {day.name} <ChevronDown size={21} aria-hidden="true" />
@@ -51,7 +52,7 @@ whenny(next).format('dddd') // "${next.format('dddd')}"`
             {week.map(({ name }, i) => <option key={name} value={i}>{name}</option>)}
           </select>
         </span>{' '}is
-      </h1>
+      </p>
       <div aria-live="polite" aria-atomic="true">
         <DateType date={next} size="weekday" />
       </div>

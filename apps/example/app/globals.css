@@ -16,22 +16,22 @@
 }
 
 :root {
-  --ink: #241442;
-  --muted-ink: #574c72;
-  --accent-ink: #5421b7;
-  --field: color-mix(in srgb, #d2c8f9, #e5e2fc var(--daylight, 45%));
-  --rule: #24144238;
-  --wash: #ffffff38;
+  --ink: #121f34;
+  --muted-ink: #46546a;
+  --accent-ink: #b23214;
+  --sun: #f54818;
+  --field: #fff9ef;
+  --rule: #16263d38;
+  --wash: #eee9df;
   --display: Anybody, 'Arial Narrow', sans-serif;
   --text: 'Instrument Sans', Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --gutter: clamp(22px, 4.7vw, 100px);
+  --gutter: clamp(22px, 6.3vw, 160px);
   --header-size: clamp(86px, 11svh, 118px);
 }
 
 body.font-sans {
   color: var(--ink);
-  background: #ddd5fa;
   background: var(--field);
   font-family: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -47,18 +47,25 @@ body :is(code, pre) { font-family: var(--mono); }
   padding-inline: var(--gutter);
   min-height: var(--header-size);
 }
+.home-head { position: absolute; z-index: 1; inset: 0 0 auto; }
 .brand {
-  font: 705 33px/1 var(--display);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 745 33px/1 var(--display);
   font-variation-settings: "wdth" 96;
   letter-spacing: -.061em;
   padding-top: .14em;
 }
+.brand svg { width: 37px; margin-top: -.18em; }
 .site-row nav, .github-link { display: flex; align-items: center; }
 .site-row nav { gap: clamp(24px, 3vw, 54px); font-weight: 520; letter-spacing: -.025em; font-size: 17px; }
 .site-row nav a { padding-block: 10px; }
 .site-row nav a:hover, .site-row [aria-current] { text-decoration: underline; text-underline-offset: 5px; }
 .github-link { gap: 4px; }
-.site-foot { border-top: 1px solid var(--rule); margin: 0 var(--gutter); padding: 22px 0; }
+.site-foot { color: var(--field); background: var(--ink); padding: 30px var(--gutter); }
+.site-foot :focus-visible { outline-color: var(--field); }
+.site-foot .brand svg { fill: var(--field); }
 .site-foot .site-row { padding: 0; }
 .copy-action {
   position: relative;
@@ -83,8 +90,9 @@ body :is(code, pre) { font-family: var(--mono); }
 }
 @media (max-width: 760px) {
   :root { --header-size: 76px; }
-  .brand { font-size: 24px; }
-  .site-row nav { font-size: 14px; gap: clamp(12px, 4vw, 22px); }
+  .brand { font-size: 23px; gap: 6px; }
+  .brand svg { width: 26px; }
+  .site-row nav { font-size: 14px; gap: clamp(10px, 3.6vw, 22px); }
   .github-link { gap: 1px; }
   .github-link svg { width: 13px; }
   .site-foot .site-row { flex-direction: column; gap: 20px; padding-top: 20px; }

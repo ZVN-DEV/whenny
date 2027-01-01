@@ -1,0 +1,105 @@
+.workweek {
+  container: week / inline-size;
+  text-align: center;
+  padding-block: 24px;
+}
+.week-question {
+  font-size: clamp(26px, 2.5vw, 44px);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: 1.35;
+  text-wrap: balance;
+  margin-bottom: 26px;
+}
+.day-select {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  gap: .14em;
+  color: var(--accent-ink);
+  border-bottom: 1px solid;
+}
+.day-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.day-select:focus-within, .workdays label:has(:focus-visible) {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 4px;
+}
+.workweek .type-stage { height: min(15cqw, 23svh); }
+.workweek .type-stage time { font-size: 14cqw; }
+.workweek [data-size=weekday] { font-variation-settings: "wdth" 115; }
+.rule-code { margin: clamp(20px, 3.6svh, 48px) auto 0; }
+.rule-code summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: clamp(15px, 1.4vw, 21px);
+  letter-spacing: -.045em;
+}
+.rule-code summary::-webkit-details-marker { display: none; }
+.rule-code summary:hover, .rule-code summary:focus-visible { color: var(--accent-ink); }
+.rule-code[open] summary svg { transform: rotate(180deg); }
+.rule-source {
+  margin: 14px auto 0;
+  position: relative;
+  text-align: left;
+  max-width: 560px;
+  background: var(--wash);
+}
+.rule-source pre { padding: 22px; overflow-x: auto; font-size: 14px; }
+.rule-source .copy-action { position: absolute; top: 5px; right: 5px; width: 44px; height: 44px; }
+.workweek fieldset { min-width: 0; margin-top: clamp(26px, 5.5svh, 76px); }
+.workweek legend { font-size: 18px; font-weight: 520; letter-spacing: -.025em; margin: 0 auto 12px; }
+.workdays {
+  display: flex;
+  justify-content: space-between;
+  max-width: 610px;
+  margin: auto;
+  gap: 5px;
+}
+.workdays label {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -.035em;
+  padding-block: 6px;
+  color: var(--muted-ink);
+}
+.workdays input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+.workdays input + svg { width: 22px; height: 22px; border: 1px solid var(--muted-ink); stroke: transparent; padding: 2px; }
+.workdays label:hover svg { outline: 1px solid var(--accent-ink); }
+.workdays label:has(:checked) { color: var(--accent-ink); }
+.workdays input:checked + svg { background: currentColor; stroke: var(--field); stroke-width: 3; border-color: currentColor; }
+.workdays label:has(:disabled) { cursor: not-allowed; }
+@media (max-width: 760px) {
+  .workweek { padding-block: 38px; }
+  .week-question { margin-bottom: 20px; font-size: clamp(23px, 6vw, 30px); }
+  .workweek .type-stage { height: 24cqw; }
+  .workweek [data-size=weekday] { font-variation-settings: "wdth" 89; }
+  .rule-code summary { font-size: clamp(11px, 3.3vw, 16px); gap: 5px; }
+  .rule-code summary svg { flex: none; }
+  .rule-code { margin-top: 24px; }
+  .rule-source pre { padding: 52px 14px 20px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .workweek legend { font-size: 16px; }
+  .workdays { gap: 0; }
+  .workdays label { font-size: 15px; }
+  .workdays input + svg { width: 20px; height: 20px; }
+}

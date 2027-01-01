@@ -21,17 +21,19 @@ ${compact ? "import { slack } from 'whenny/themes'\n\nconfigure(slack)\n" : ''}
 const phrases = ${JSON.stringify(phrases)}
 for (const phrase of phrases) {
   const date = parse(phrase)
-  if (date) console.log(whenny(date).smart())
+  if (date) console.log(whenny(date).local().smart())
 }`
 
   return (
-    <section className="lesson">
-      <h2>When does “just now” get old?</h2>
-      <p><code>parse()</code> turns plain English into a date. <code>.smart()</code> decides whether to show minutes, a weekday or the full date. Change the wording for your whole app with one theme.</p>
-      <label className="theme-choice">
-        <input type="checkbox" checked={compact} onChange={event => setCompact(event.target.checked)} />
-        Use the Slack theme
-      </label>
+    <section className="lesson labels">
+      <div>
+        <h2>When does “just now” get old?</h2>
+        <p>Turn plain English into dates with <code>parse()</code>. Let <code>.smart()</code> pick the right label as time passes, from minutes ago to a full date.</p>
+        <label className="theme-choice">
+          <input type="checkbox" checked={compact} onChange={event => setCompact(event.target.checked)} />
+          Use the Slack theme
+        </label>
+      </div>
       <div className="calls" aria-live="polite">
         {phrases.map(phrase => {
           const date = now && parse(phrase, { from: now })
@@ -42,8 +44,8 @@ for (const phrase of phrases) {
             </div>
           )
         })}
+        <CopyButton className="copy-example" text={code}>Copy example</CopyButton>
       </div>
-      <CopyButton className="copy-example" text={code}>Copy example</CopyButton>
     </section>
   )
 }
