@@ -1,128 +1,69 @@
 # create-whenny
 
-CLI for installing Whenny using the shadcn-style approach. Copy code directly into your project for full ownership and customization.
+Copy Whenny’s TypeScript date helpers into your project. You can change how your app counts workdays or labels a timestamp by editing the files you ship.
 
-## Usage
+Use the CLI for editable modules. Use the [`whenny` package](https://www.npmjs.com/package/whenny) for the full library. The CLI also runs an optional local Model Context Protocol (MCP) server.
 
-### Initialize
+## Copy the modules you need
 
-Set up Whenny in your project:
+From the root of a TypeScript project, start with the core and add a calendar:
 
-```bash
-npx create-whenny init
+```sh
+npx create-whenny init --minimal
+npx create-whenny add calendar
+npx create-whenny list --installed
 ```
 
-This creates:
-- `src/lib/whenny/` directory
-- `whenny.config.ts` configuration file
-- Core utilities and types
+By default, the CLI writes modules to `src/lib/whenny/`, a reference to `src/lib/Whenny-Dates-Agents.md`, and settings to `whenny.config.ts`. It adds dependencies between modules automatically. For example, `add transfer` also installs `timezone`.
 
-### Add Modules
+Run `npx create-whenny list` to see every module. Use `init` without flags to choose a directory and modules interactively. Both `init --full` and `add all` include hooks that need React.
 
-Add specific modules to your project:
+## Whenny 2.0 preview: set your own calendar
 
-```bash
-npx create-whenny add relative
-npx create-whenny add smart calendar duration
-npx create-whenny add all
-```
+The examples below use the upcoming CLI, not the published 1.0.8 templates. The templates cover a subset of Whenny. Request contexts, billing, and appointment slots belong to the 2.0 package’s `whenny/server` entry point.
 
-Available modules:
-- `relative` - Relative time formatting ("5 minutes ago")
-- `smart` - Context-aware formatting
-- `compare` - Date comparison utilities
-- `duration` - Duration formatting
-- `calendar` - Calendar helpers
-- `transfer` - Server/browser timezone transfer
-- `natural` - Natural language parsing
+Suppose your warehouse ships Tuesday through Saturday and closes on New Year’s Day. Set the rules in `whenny.config.ts`:
 
-### List Modules
-
-See all available modules:
-
-```bash
-npx create-whenny list
-```
-
-### Check for Updates
-
-See what's changed between your local code and the latest version:
-
-```bash
-npx create-whenny diff calendar
-```
-
-## Why Copy Code?
-
-The shadcn approach has several benefits:
-
-1. **Full Ownership** - The code is yours to modify
-2. **AI Friendly** - Your AI assistant can read and edit the code
-3. **No Lock-in** - Remove or replace any part freely
-4. **Customizable** - Adapt to your exact needs
-5. **Visible** - See exactly how dates are formatted
-
-## Project Structure
-
-After running `init --full` in a React project (use `init --minimal` and
-`add calendar smart transfer` if you do not use React):
-
-```
-whenny.config.ts
-src/lib/Whenny-Dates-Agents.md
-src/lib/whenny/
-  index.ts
-  core.ts
-  relative.ts
-  smart.ts
-  compare.ts
-  duration.ts
-  calendar.ts
-  timezone.ts
-  transfer.ts
-  natural.ts
-  constants.ts
-  react.ts
-```
-
-## Configuration
-
-The CLI creates a `whenny.config.ts` that you can customize:
-
-```typescript
+```ts
 import type { WhennyUserConfig } from './src/lib/whenny/core.js'
 
 const config: WhennyUserConfig = {
+  defaultTimezone: 'America/New_York',
   calendar: {
-    weekStartsOn: 'monday',
     businessDays: ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
     holidays: ['2027-01-01'],
-  },
-  relative: {
-    justNow: 'just now',
-    minutesAgo: (n) => `${n} min ago`,
   },
 }
 
 export default config
 ```
 
-With the calendar module installed, either import a helper by name or use
-the namespace. Both read your config. Pass `createConfig(...)` as the final
-argument when one calculation needs its own rules.
+In a file at your project root, import the generated modules. The calendar skips the closure, counts Saturday, and leaves the order date unchanged.
 
-```typescript
+```ts
 import { calendar, whenny } from './src/lib/whenny/index.js'
 
-const friday = new Date(2026, 1, 6, 12)
-whenny(calendar.nextBusinessDay(friday)).xl // Saturday, February 7th, 2026
+const order = whenny('2026-12-31T17:00:00Z')
+const shipment = calendar.nextBusinessDay(order)
+console.log(whenny(shipment).xl) // Saturday, January 2nd, 2027
+console.log(order.sortable)      // 2026-12-31
 ```
 
-The editable templates are a subset of the npm API. For an older installation,
-review `npx create-whenny diff core` before updating. Update the core alongside
-calendar, smart, timezone and transfer to keep their imports in sync. Preserve
-your customizations and check the default time zone in your configuration:
-`'local'` uses the runtime zone; `'UTC'` explicitly uses UTC.
+For an exception, pass a separate `createConfig(...)` result as the final argument to `nextBusinessDay`.
+
+## Compare local edits
+
+Compare a module with the template bundled in the CLI you run:
+
+```sh
+npx create-whenny diff calendar
+```
+
+In the 2.0 preview, `update all` refreshes installed modules. It asks before replacing a file you changed or one without a saved checksum. Save your edits first. Update the core alongside dependent modules so their imports stay in sync.
+
+## Run the local MCP server
+
+In the 2.0 preview, the CLI bundles its own date tools. You can use them without generating project files. Configure your MCP client to launch `npx create-whenny mcp` over standard input and output. The tools use the bundled library, not your edited templates or project calendar.
 
 ## License
 

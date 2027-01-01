@@ -95,7 +95,7 @@ function showDiff(installed: string, latest: string, moduleName: string): void {
 
   console.log()
   console.log(chalk.gray(`  --- ${moduleName}.ts (installed)`))
-  console.log(chalk.gray(`  +++ ${moduleName}.ts (latest)`))
+  console.log(chalk.gray(`  +++ ${moduleName}.ts (CLI template)`))
   console.log()
 
   const maxDiffs = 20
@@ -135,7 +135,7 @@ export async function update(
   // Detect whenny path
   const whennyPath = await detectWhennyPath(cwd)
   if (!whennyPath) {
-    console.log(chalk.yellow('  Whenny not initialized. Run `npx whenny init` first.'))
+    console.log(chalk.yellow('  Whenny not initialized. Run `npx create-whenny init` first.'))
     return
   }
 

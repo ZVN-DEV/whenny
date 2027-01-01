@@ -1,6 +1,6 @@
 ---
 name: whenny
-description: Use Whenny for date formatting — size-based tokens (.xs to .xl), smart contextual formatting, React hooks, themes, Transfer Protocol for SSR timezone sync. Zero dependencies.
+description: Work with immutable TypeScript dates in Whenny. Format timestamps, convert time zones, and use React hooks. In the 2.0 preview, apply calendar rules to deadlines, schedules, billing, and labels.
 triggers:
   - formatting dates
   - displaying timestamps
@@ -9,84 +9,79 @@ triggers:
   - timezone handling
   - date comparison
   - calendar operations
+  - business hours
+  - recurring schedules
+  - billing dates
   - "how do I format a date"
   - "time ago"
   - "countdown"
 ---
 
-# Whenny Date Formatting
+# Whenny: dates that think like your app
 
-## Quick Reference
+Whenny is a TypeScript date library in the spirit of Moment.js. Chain operations without mutating the original date. The core has no runtime dependencies.
 
-### Size-based formatting (like Tailwind for dates)
+Check the project's imports and installed version with `npm ls whenny whenny-react`. The published release is **1.0.8**. Only use the **2.0 preview** APIs below if the project has the preview source. The published package does not export `whenny/server`.
+
+## Schedule a reminder with 1.0.8
+
+Install the core with `npm install whenny`. Convert an instant to the viewer's time zone before displaying it.
+
 ```typescript
 import { whenny } from 'whenny'
-whenny(date).xs   // "2/3"
-whenny(date).sm   // "Feb 3"
-whenny(date).md   // "Feb 3, 2026"
-whenny(date).lg   // "February 3rd, 2026"
-whenny(date).xl   // "Tuesday, February 3rd, 2026"
+
+const event = whenny('2027-03-16T19:00:00Z').inZone('America/New_York')
+const reminder = event.subtract(30, 'minutes')
+
+reminder.clock // "2:30 PM"
+event.clock    // "3:00 PM"
+event.md       // "Mar 16, 2027"
 ```
 
-### Smart formatting
+- Pick `.xs`, `.sm`, `.md`, `.lg`, or `.xl` for progressively longer dates. Use `.format('ddd [at] h:mm A')` for custom text.
+- Use `.relative()` for elapsed time or `.smart({ for: 'America/New_York' })` for a contextual label. Pass the viewer's zone on the server.
+- Use `createTransfer(instant, { timezone })` and `fromTransfer(payload)` to send the original zone alongside a UTC timestamp.
+- For an app-wide theme, import `slack` from `whenny/themes` and call `configure(slack)` from `whenny` once at startup.
+
+## Share calendar rules across a request (2.0 preview)
+
+A ticket arrives one hour before closing. The office is closed the next day. Calculate a three-hour deadline and display it with the same calendar.
+
 ```typescript
-whenny(date).smart()    // "just now" / "5 min ago" / "Yesterday" / "Jan 15"
-whenny(date).relative() // "5 minutes ago"
+import { context } from 'whenny/server'
+
+const support = context({
+  timezone: 'America/New_York',
+  now: '2027-03-16T16:00', // Sample request
+  hours: { open: '09:00', close: '17:00' },
+  holidays: ['2027-03-17'],
+  smart: {
+    futureBuckets: [{ older: true, show: '[Reply by] ddd [at] h:mm A' }],
+  },
+})
+
+const due = support.now().addBusinessHours(3)
+due.smart() // "Reply by Thu at 11:00 AM"
 ```
 
-### React hooks
-```typescript
-import { useRelativeTime, useCountdown } from 'whenny-react'
-const time = useRelativeTime(date)
-const { days, hours, minutes, seconds } = useCountdown(targetDate)
+Omit `now` to capture the current instant once per request. Use `whenny.withConfig()` for a live clock with isolated settings. Don't change global configuration per request.
+
+- Query a local day with `support.today().range().prisma()` or `.params()`. Include the start and exclude the end.
+- Find the next run with `support.every('business day').at('9am').next()`. Your job runner executes the work.
+- Compute renewals from the original signup date with `signup.nextBillingDate({ asOf })` so February doesn't move later renewals.
+- Use `due.smartPayload()` for a label and its refresh time, or `support.smartFeed(dates)` for a list.
+
+## React and editable templates
+
+Install `whenny-react` for live labels and countdowns. Call hooks inside a component or custom hook.
+
+```tsx
+import { useRelativeTime } from 'whenny-react'
+
+export function PostedAt({ iso }: { iso: string }) {
+  const label = useRelativeTime(iso)
+  return <time dateTime={iso}>{label}</time>
+}
 ```
 
-### Duration
-```typescript
-import { duration } from 'whenny'
-duration(3661).compact() // "1h 1m 1s"
-duration(3661).human()   // "1 hour"
-```
-
-### Themes
-```typescript
-import { themes } from 'whenny/themes'
-import { configure } from 'whenny'
-configure(themes.slack)    // Chat-style: "5m"
-configure(themes.github)   // Dev-style: "5 minutes ago"
-configure(themes.discord)  // "Today at 3:45 PM"
-```
-
-### Calendar
-```typescript
-import { calendar } from 'whenny'
-calendar.isToday(date)
-calendar.isBusinessDay(date)
-calendar.daysUntil(futureDate)
-calendar.addBusinessDays(date, 5)
-```
-
-### Transfer Protocol (SSR timezone sync)
-```typescript
-// Server
-import { createTransfer } from 'whenny'
-const payload = createTransfer(date, { timezone: 'America/New_York' })
-
-// Client
-import { fromTransfer, whenny } from 'whenny'
-const { date, originZone } = fromTransfer(payload)
-whenny(date).inZone(originZone).clock // "3:00 PM"
-```
-
-## Install
-```bash
-npm install whenny whenny-react
-# or shadcn-style:
-npx create-whenny init && npx create-whenny add smart relative
-```
-
-## Key Rules
-- Prefer `.lg` / `.md` / `.sm` over format strings
-- Use `smart()` for user-facing timestamps
-- Use `useRelativeTime` in React, not manual setInterval
-- Zero dependencies, TypeScript strict, 10 locales, 8 themes
+Use `useCountdown(deadline)` for a timer and check `isExpired`. If the project uses editable templates from `create-whenny`, inspect the local exports first. The CLI copies a subset of the library. Use `npx create-whenny list` to see available modules.

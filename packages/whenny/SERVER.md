@@ -1,4 +1,6 @@
-# Whenny on the server
+# Whenny on the server: 2.0 preview
+
+Use a customer’s calendar to find the next appointment, query a local day and tell support when to reply. These examples use the 2.0 preview source. The published 1.0.8 package doesn’t export `whenny/server`.
 
 Create one context per request, job or replay. The examples below share this one:
 
@@ -107,4 +109,4 @@ feed.maxAge // 42
 
 Schedule one refresh at the earliest `feed.refreshAt`. Recreate the context on refresh. Each item's `refreshIn` rounds seconds up. The feed's `maxAge` rounds down, and only describes label freshness. Cache separately for each viewer, locale and calendar. Static labels return null refresh fields. Custom predicates and renderers are rechecked within a second.
 
-**Upgrading:** Server-side `whenny(input).smart()` now respects the same missing-zone policy as standalone `smart`. The default warns and returns ISO. Pass `{ for: viewerZone }`, use a context, or explicitly choose `.utc()` or `.local()` when that is the intended display zone.
+**Upgrading from 1.x?** See the [2.0 migration guide](MIGRATION.md) for the server fallback when a viewer zone is missing, stricter transfer inputs and changes to calendar arithmetic.

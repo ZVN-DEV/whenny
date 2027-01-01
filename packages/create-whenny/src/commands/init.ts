@@ -55,7 +55,7 @@ interface InitOptions {
 
 export async function init(options: InitOptions): Promise<void> {
   console.log()
-  console.log(chalk.bold('  Whenny - Date utilities for the AI era'))
+  console.log(chalk.bold('  Whenny: editable TypeScript date modules'))
   console.log()
 
   const cwd = process.cwd()
@@ -173,8 +173,9 @@ export async function init(options: InitOptions): Promise<void> {
     const modulePath = path.posix.join(relativePath.split(path.sep).join('/'), 'index.js')
     console.log(chalk.cyan(`    import { whenny } from ${JSON.stringify('./' + modulePath)}`))
     console.log()
-    console.log(chalk.cyan(`    whenny(date).smart()     // "5 minutes ago"`))
-    console.log(chalk.cyan(`    whenny(date).relative()  // "5 minutes ago"`))
+    console.log(chalk.cyan(`    const start = whenny.utc('2027-01-31T12:00Z')`))
+    console.log(chalk.cyan(`    start.add(1, 'month').md  // "Feb 28, 2027"`))
+    console.log(chalk.cyan(`    start.md                  // "Jan 31, 2027"`))
     console.log()
     console.log(chalk.gray('  Add more modules:'))
     console.log(chalk.cyan('    npx create-whenny add timezone duration'))
@@ -203,8 +204,7 @@ async function writeIndexFile(modules: string[], targetPath: string): Promise<vo
   const content = `/**
  * Whenny
  *
- * A modern date library for the AI era.
- * Own your code. Configure your voice. Never think about timezones again.
+ * Editable TypeScript date modules. Set shared rules in whenny.config.ts.
  *
  * @see https://whenny.dev
  */

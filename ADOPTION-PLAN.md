@@ -1,5 +1,7 @@
 # Whenny Adoption Plan
 
+**Historical plan, March 2026.** The drafts and estimates below predate the 2.0 preview. Use the [Whenny overview](README.md) and [release notes](CHANGELOG.md) for current positioning and availability.
+
 **Version:** 1.0 | **Created:** 2026-03-27 | **Target:** 500 GitHub stars, 1,000 weekly npm downloads in 90 days
 
 ---

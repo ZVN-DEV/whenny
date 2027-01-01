@@ -1,5 +1,5 @@
 ---
-"whenny": minor
+"whenny": major
 ---
 
 Add `whenny/server` and `whenny.context()` for request-scoped clocks, locales and calendars. Calculate half-open database ranges, open hours, free appointment slots, recurring dates and anchored billing periods. Use `.smartPayload()` or `.smartFeed()` to tell clients when to refresh labels.

@@ -1,7 +1,7 @@
 ---
-"whenny": minor
-"whenny-react": minor
-"create-whenny": minor
+"whenny": major
+"whenny-react": major
+"create-whenny": major
 ---
 
 Add scoped calendars, holidays, signed differences, quarter and interval operations, and smart formatting callbacks. Resolve date arithmetic, natural phrases, business dates and transfer boundaries in the selected zone. Generate editable calendar templates with the same rules and bundle the CLI's MCP implementation. The React hooks use the updated core.

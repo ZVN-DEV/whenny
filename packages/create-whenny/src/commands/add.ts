@@ -246,8 +246,7 @@ async function updateIndexFile(targetPath: string, newModules: string[]): Promis
   const content = `/**
  * Whenny
  *
- * A modern date library for the AI era.
- * Own your code. Configure your voice. Never think about timezones again.
+ * Editable TypeScript date modules. Set shared rules in whenny.config.ts.
  *
  * @see https://whenny.dev
  */

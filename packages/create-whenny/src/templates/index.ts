@@ -19,7 +19,7 @@ export interface ModuleInfo {
 export const MODULES: ModuleInfo[] = [
   {
     name: 'core',
-    description: 'Core date primitives and the whenny function',
+    description: 'Immutable dates, formatting and date arithmetic',
   },
   {
     name: 'relative',
@@ -28,7 +28,7 @@ export const MODULES: ModuleInfo[] = [
   },
   {
     name: 'smart',
-    description: 'Context-aware smart formatting',
+    description: 'Switch between relative labels, times and dates',
     dependencies: ['core', 'relative'],
   },
   {
@@ -43,17 +43,17 @@ export const MODULES: ModuleInfo[] = [
   },
   {
     name: 'timezone',
-    description: 'Timezone utilities and conversions',
+    description: 'UTC offsets and day boundaries by time zone',
     dependencies: ['core'],
   },
   {
     name: 'calendar',
-    description: 'Calendar helpers (isToday, isWeekend, etc.)',
+    description: 'Workweeks, holidays and business-day calculations',
     dependencies: ['core'],
   },
   {
     name: 'transfer',
-    description: 'Server/browser transfer protocol',
+    description: 'Send timestamps with their original time zone',
     dependencies: ['core', 'timezone'],
   },
   {
@@ -63,7 +63,7 @@ export const MODULES: ModuleInfo[] = [
   },
   {
     name: 'react',
-    description: 'React hooks (useRelativeTime, useCountdown)',
+    description: 'Live relative labels, countdowns and date formatting with React',
     dependencies: ['core', 'relative'],
   },
   {
@@ -119,7 +119,7 @@ const CONFIG_TEMPLATE = `/**
  * Whenny Configuration
  *
  * Customize date formatting for your application.
- * @see https://whenny.dev/docs/config
+ * @see https://whenny.dev/docs
  */
 
 import type { WhennyUserConfig } from __CORE__
@@ -197,37 +197,17 @@ export default config
 const CORE_TEMPLATE = `/**
  * Whenny Core
  *
- * Core date primitives and the main whenny function.
- * This file is the foundation - modify freely to customize behavior.
+ * Create immutable dates and reuse the settings in whenny.config.ts.
  *
- * @example Basic Usage
+ * @example
  * \`\`\`ts
- * import { whenny } from './core'
+ * import { whenny } from './core.js'
  *
- * // Create from various inputs
- * whenny(new Date())           // from Date object
- * whenny('2024-01-15')         // from ISO string
- * whenny(1705276800000)        // from timestamp
- * whenny.now()                 // current time
- *
- * // Format dates
- * whenny('2024-01-15').short()     // "Jan 15"
- * whenny('2024-01-15').long()      // "January 15, 2024"
- * whenny('2024-01-15').time()      // "12:00 AM"
- * whenny('2024-01-15').iso()       // "2024-01-15T00:00:00.000Z"
- *
- * // Custom formatting
- * whenny('2024-01-15').format('{weekday}, {monthFull} {day}')  // "Monday, January 15"
- *
- * // Date math
- * whenny('2024-01-15').add(7, 'days')       // Jan 22
- * whenny('2024-01-15').subtract(1, 'month') // Dec 15
- *
- * // Access components
- * const d = whenny('2024-01-15')
- * d.year   // 2024
- * d.month  // 1
- * d.day    // 15
+ * const start = whenny.utc('2027-01-31T12:00Z')
+ * start.add(1, 'month').md // "Feb 28, 2027"
+ * start.md                 // "Jan 31, 2027"
+ * start.inZone('Asia/Tokyo').clock // "9:00 PM"
+ * start.format('{weekday}, {monthFull} {day}') // "Sunday, January 31"
  * \`\`\`
  */
 
@@ -822,23 +802,14 @@ const RELATIVE_TEMPLATE = `/**
  * Format dates as relative time strings.
  * Customize text in whenny.config.ts
  *
- * @example Basic Usage
+ * @example
  * \`\`\`ts
- * import { relative, fromNow } from './relative'
+ * import { relative, fromNow } from './relative.js'
  *
- * // Relative to now
- * relative(new Date())                         // "just now"
- * relative(Date.now() - 60000)                 // "1 minute ago"
- * relative(Date.now() - 3600000)               // "1 hour ago"
- * relative(Date.now() - 86400000)              // "yesterday"
- * relative(Date.now() + 86400000)              // "tomorrow"
- * relative(Date.now() + 3600000)               // "in 1 hour"
- *
- * // fromNow() is an alias
- * fromNow('2024-01-15')                        // "3 months ago"
- *
- * // Relative to a specific date
- * relative('2024-01-20', { from: '2024-01-15' })  // "in 5 days"
+ * const from = '2027-01-31T12:00Z'
+ * relative('2027-01-31T11:55Z', { from }) // "5 minutes ago"
+ * relative('2027-01-31T14:00Z', { from }) // "in 2 hours"
+ * fromNow(Date.now() - 60_000) // "1 minute ago"
  * \`\`\`
  */
 
@@ -859,31 +830,13 @@ const SMART_TEMPLATE = `/**
  * Context-aware formatting that picks the best representation.
  * Shows relative time for recent, absolute for older dates.
  *
- * @example Basic Usage
+ * @example
  * \`\`\`ts
- * import { smart } from './smart'
+ * import { smart } from './smart.js'
  *
- * // Recent dates show relative time
- * smart(Date.now() - 30000)        // "just now" (within a minute)
- * smart(Date.now() - 300000)       // "5 minutes ago" (within an hour)
- *
- * // Today shows time only
- * smart(todayAt9am)                // "9:00 AM"
- *
- * // Yesterday shows "Yesterday at..."
- * smart(yesterdayAt3pm)            // "Yesterday at 3:00 PM"
- *
- * // This week shows weekday
- * smart(lastTuesday)               // "Tuesday at 2:30 PM"
- *
- * // This year shows month/day
- * smart('2024-03-15')              // "Mar 15"
- *
- * // Older shows full date
- * smart('2023-06-20')              // "Jun 20, 2023"
- *
- * // With timezone context
- * smart(date, { for: 'America/New_York' })
+ * const options = { from: '2027-01-01T06:30Z', for: 'America/New_York' }
+ * smart('2027-01-01T06:25Z', options) // "5 minutes ago"
+ * smart('2027-01-01T02:30Z', options) // "Yesterday at 9:30 PM"
  * \`\`\`
  */
 
@@ -1028,8 +981,8 @@ const DURATION_TEMPLATE = `/**
  * durationBetween('2024-01-15', '2024-01-16').long()  // "24 hours"
  *
  * // Countdown helpers
- * until('2024-12-31').human()    // "about 11 months"
- * since('2024-01-01').compact()  // "2h 30m 15s"
+ * until(Date.now() + 3_600_000).human()
+ * since(Date.now() - 90_000).compact()
  * \`\`\`
  */
 
@@ -1149,49 +1102,19 @@ const CALENDAR_TEMPLATE = `/**
  *
  * Calendar helpers for common operations.
  *
- * @example Basic Usage
+ * @example
  * \`\`\`ts
- * import {
- *   isToday, isYesterday, isTomorrow, isThisWeek, isThisMonth, isThisYear,
- *   isWeekend, isWeekday, isBusinessDay, isPast, isFuture, isBetween,
- *   startOf, endOf, add, subtract, daysUntil, daysSince,
- *   nextBusinessDay, previousBusinessDay, addBusinessDays, subtractBusinessDays, businessDaysBetween, calendar
- * } from './calendar'
+ * import { calendar } from './calendar.js'
+ * import { createConfig, whenny } from './core.js'
  *
- * // Date checks
- * isToday(new Date())                    // true
- * isYesterday(Date.now() - 86400000)     // true
- * isTomorrow(Date.now() + 86400000)      // true
- * isThisWeek('2024-01-15')               // depends on current date
- * isThisMonth('2024-01-15')              // depends on current date
- *
- * // Weekend/weekday checks
- * isWeekend('2024-01-13')                // true (Saturday)
- * isWeekday('2024-01-15')                // true (Monday)
- * isBusinessDay('2024-01-15')            // true (configurable in whenny.config.ts)
- *
- * // Past/future checks
- * isPast('2020-01-01')                   // true
- * isFuture('2030-01-01')                 // true
- * isBetween('2024-06-15', '2024-01-01', '2024-12-31')  // true
- *
- * // Get boundaries
- * startOf('2024-01-15', 'day')           // 2024-01-15 00:00:00
- * startOf('2024-01-15', 'week')          // Start of week containing Jan 15
- * startOf('2024-01-15', 'month')         // 2024-01-01 00:00:00
- * endOf('2024-01-15', 'day')             // 2024-01-15 23:59:59.999
- *
- * // Date math
- * add('2024-01-15', 7, 'days')           // 2024-01-22
- * subtract('2024-01-15', 1, 'month')     // 2023-12-15
- *
- * // Countdown helpers
- * daysUntil('2024-12-31')                // days until New Year
- * daysSince('2024-01-01')                // days since New Year
- *
- * // Namespace shortcut
- * calendar.isToday(date)
- * calendar.add(date, 5, 'days')
+ * const rules = createConfig({
+ *   defaultTimezone: 'UTC',
+ *   calendar: { holidays: ['2027-01-01'] },
+ * })
+ * const order = '2026-12-31T12:00Z'
+ * const ships = calendar.nextBusinessDay(order, rules)
+ * whenny(ships).inZone('UTC').sortable // "2027-01-04"
+ * calendar.businessDaysBetween(order, ships, rules) // 2, including both dates
  * \`\`\`
  */
 
@@ -1289,7 +1212,7 @@ const TRANSFER_TEMPLATE = `/**
  * Whenny Transfer
  *
  * Handle date serialization with timezone context.
- * Perfect for server/client date synchronization.
+ * Keep the original time zone when sending dates between client and server.
  *
  * @example Basic Usage
  * \`\`\`ts
@@ -1297,7 +1220,8 @@ const TRANSFER_TEMPLATE = `/**
  *
  * // === SERVER SIDE ===
  * // Create a transfer payload to send to client
- * const payload = createTransfer(new Date(), { timezone: 'America/New_York' })
+ * const date = new Date('2024-01-15T20:00:00Z')
+ * const payload = createTransfer(date, { timezone: 'America/New_York' })
  * // { iso: "2024-01-15T20:00:00.000Z", originZone: "America/New_York", originOffset: -300 }
  *
  * // Quick helpers
@@ -1511,49 +1435,22 @@ const REACT_TEMPLATE = `/**
  *
  * React integration for Whenny.
  *
- * @example Basic Usage
+ * @example
  * \`\`\`tsx
- * import { useRelativeTime, useCountdown, useDateFormatter } from './react'
+ * import { useRelativeTime, useCountdown, useDateFormatter } from './react.js'
  *
- * // === Auto-updating Relative Time ===
  * function Comment({ createdAt }: { createdAt: Date }) {
- *   // Updates every 60 seconds by default
- *   const timeAgo = useRelativeTime(createdAt)
- *   return <span>{timeAgo}</span>  // "5 minutes ago"
+ *   const label = useRelativeTime(createdAt, { updateInterval: 10_000, smart: true })
+ *   return <span>{label}</span>
  * }
  *
- * // With custom interval
- * const timeAgo = useRelativeTime(date, { updateInterval: 10000 })  // every 10s
- *
- * // Use smart formatting instead of relative
- * const smartTime = useRelativeTime(date, { smart: true })
- *
- * // === Countdown Timer ===
- * function LaunchCountdown({ launchDate }: { launchDate: Date }) {
+ * function Launch({ launchDate }: { launchDate: Date }) {
  *   const countdown = useCountdown(launchDate)
- *
- *   if (countdown.isExpired) {
- *     return <span>Launched!</span>
- *   }
- *
+ *   const format = useDateFormatter()
  *   return (
- *     <div>
- *       <span>{countdown.formatted}</span>  // "2d 5h 30m 15s"
- *       {/* Or access individual values *}
- *       <span>{countdown.days}d {countdown.hours}h {countdown.minutes}m {countdown.seconds}s</span>
- *     </div>
- *   )
- * }
- *
- * // === Memoized Date Formatter ===
- * function DateList({ dates }: { dates: Date[] }) {
- *   const fmt = useDateFormatter()
- *   return (
- *     <ul>
- *       {dates.map((d, i) => (
- *         <li key={i}>{fmt(d).smart()}</li>
- *       ))}
- *     </ul>
+ *     <p>
+ *       {format(launchDate).lg}: {countdown.isExpired ? 'Live' : countdown.formatted}
+ *     </p>
  *   )
  * }
  * \`\`\`
@@ -1637,32 +1534,15 @@ const CONSTANTS_TEMPLATE = `/**
  * Whenny Constants
  *
  * Useful constants for date formatting: timezone lists, format patterns, and more.
- * Never have to look up timezones on Wikipedia again!
  *
- * @example Basic Usage
- * \\\`\\\`\\\`ts
- * import {
- *   TIMEZONES, TIMEZONE_REGIONS, COMMON_TIMEZONES,
- *   FORMAT_PATTERNS, TIME_UNITS, DURATION_MS
- * } from './constants'
+ * @example
+ * \`\`\`ts
+ * import { TIMEZONES, FORMAT_PATTERNS, DURATION_MS } from './constants.js'
  *
- * // Get all timezones
- * TIMEZONES.length  // 400+
- *
- * // Common US timezones
- * COMMON_TIMEZONES.US  // ['America/New_York', 'America/Chicago', ...]
- *
- * // Timezone regions
- * TIMEZONE_REGIONS.America  // ['America/New_York', 'America/Los_Angeles', ...]
- *
- * // Format patterns
- * FORMAT_PATTERNS.ISO_8601       // 'YYYY-MM-DDTHH:mm:ss.sssZ'
- * FORMAT_PATTERNS.RFC_2822       // 'ddd, DD MMM YYYY HH:mm:ss ZZ'
- *
- * // Time unit conversions
- * DURATION_MS.HOUR               // 3600000
- * DURATION_MS.DAY                // 86400000
- * \\\`\\\`\\\`
+ * TIMEZONES.includes('Asia/Tokyo') // true
+ * FORMAT_PATTERNS.ISO_DATE // '{year}-{month}-{day}'
+ * DURATION_MS.HOUR // 3600000
+ * \`\`\`
  */
 
 // ============================================================================
@@ -1670,7 +1550,7 @@ const CONSTANTS_TEMPLATE = `/**
 // ============================================================================
 
 /**
- * All IANA timezone names
+ * Bundled IANA time zone names
  */
 export const TIMEZONES = [
   // Africa

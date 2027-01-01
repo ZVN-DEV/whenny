@@ -20,38 +20,24 @@ const MODULE_DOCS: Record<string, ModuleDoc> = {
   core: {
     name: 'core',
     title: 'Core',
-    description: 'The foundation of Whenny - provides the main `whenny()` function and core utilities.',
+    description: 'Create immutable dates, change time zones and format the result.',
     examples: `\`\`\`ts
 import { whenny } from '@/lib/whenny'
 
-// Create from various inputs
-const d1 = whenny(new Date())        // from Date
-const d2 = whenny('2024-01-15')      // from ISO string
-const d3 = whenny(1705276800000)     // from timestamp
-const d4 = whenny.now()              // current time
-
-// Format dates
-d1.short()                           // "Jan 15"
-d1.long()                            // "January 15, 2024"
-d1.time()                            // "12:00 AM"
-d1.iso()                             // ISO 8601 string
-d1.format('{weekday}, {monthFull} {day}')  // "Monday, January 15"
-
-// Date math
-d1.add(7, 'days')                    // Returns new Whenny instance
-d1.subtract(1, 'month')
-
-// Access components
-d1.year   // 2024
-d1.month  // 1
-d1.day    // 15
+const start = whenny.utc('2027-01-31T12:00Z')
+start.add(1, 'month').md     // "Feb 28, 2027"
+start.md                     // "Jan 31, 2027"
+start.inZone('Asia/Tokyo').clock // "9:00 PM"
+start.format('{weekday}, {monthFull} {day}') // "Sunday, January 31"
+start.toISO()                // "2027-01-31T12:00:00.000Z"
 \`\`\``,
     configSection: `### Core Configuration
 
 \`\`\`ts
-// whenny.config.ts
-{
-  locale: 'en-US',           // Default locale for formatting
+// In whenny.config.ts, merge these settings with your existing config.
+import type { WhennyUserConfig } from '@/lib/whenny'
+
+const config: WhennyUserConfig = {
   defaultTimezone: 'local',  // Use your runtime's local zone, or set an IANA zone
   formats: {
     presets: {
@@ -62,6 +48,7 @@ d1.day    // 15
     hour12: true,            // Use 12-hour format
   },
 }
+export default config
 \`\`\``,
   },
 
@@ -72,24 +59,18 @@ d1.day    // 15
     examples: `\`\`\`ts
 import { relative, fromNow } from '@/lib/whenny'
 
-// Relative to now
-relative(Date.now() - 60000)           // "1 minute ago"
-relative(Date.now() - 3600000)         // "1 hour ago"
-relative(Date.now() - 86400000)        // "yesterday"
-relative(Date.now() + 86400000)        // "tomorrow"
-relative(Date.now() + 3600000)         // "in 1 hour"
-
-// fromNow() is a convenient alias
-fromNow('2024-01-15')                  // "3 months ago"
-
-// Relative to a specific date
-relative('2024-01-20', { from: '2024-01-15' })  // "in 5 days"
+const from = '2027-01-31T12:00Z'
+relative('2027-01-31T11:55Z', { from }) // "5 minutes ago"
+relative('2027-01-31T14:00Z', { from }) // "in 2 hours"
+fromNow(Date.now() - 60_000)             // "1 minute ago"
 \`\`\``,
     configSection: `### Relative Time Configuration
 
 \`\`\`ts
-// whenny.config.ts
-{
+// In whenny.config.ts, merge these settings with your existing config.
+import type { WhennyUserConfig } from '@/lib/whenny'
+
+const config: WhennyUserConfig = {
   relative: {
     justNow: 'just now',
     // Customize any of these:
@@ -106,45 +87,28 @@ relative('2024-01-20', { from: '2024-01-15' })  // "in 5 days"
     },
   },
 }
+export default config
 \`\`\``,
   },
 
   smart: {
     name: 'smart',
     title: 'Smart Formatting',
-    description: 'Context-aware formatting that automatically picks the best representation based on how far away the date is.',
+    description: 'Set rules for when a label switches from minutes ago to a clock time or a date.',
     examples: `\`\`\`ts
 import { smart } from '@/lib/whenny'
 
-// Within a minute → "just now"
-smart(Date.now() - 30000)
-
-// Within an hour → relative time
-smart(Date.now() - 300000)             // "5 minutes ago"
-
-// Today → time only
-smart(todayAt9am)                       // "9:00 AM"
-
-// Yesterday → labeled
-smart(yesterdayAt3pm)                   // "Yesterday at 3:00 PM"
-
-// This week → weekday
-smart(lastTuesday)                      // "Tuesday at 2:30 PM"
-
-// This year → month/day
-smart('2024-03-15')                     // "Mar 15"
-
-// Older → full date
-smart('2023-06-20')                     // "Jun 20, 2023"
-
-// With timezone context
-smart(date, { for: 'America/New_York' })
+const options = { from: '2027-01-01T06:30Z', for: 'America/New_York' }
+smart('2027-01-01T06:25Z', options) // "5 minutes ago"
+smart('2027-01-01T02:30Z', options) // "Yesterday at 9:30 PM"
 \`\`\``,
     configSection: `### Smart Formatting Configuration
 
 \`\`\`ts
-// whenny.config.ts
-{
+// In whenny.config.ts, merge these settings with your existing config.
+import type { WhennyUserConfig } from '@/lib/whenny'
+
+const config: WhennyUserConfig = {
   smart: {
     buckets: [
       { within: 'minute', show: 'just now' },
@@ -157,6 +121,7 @@ smart(date, { for: 'America/New_York' })
     ],
   },
 }
+export default config
 \`\`\``,
   },
 
@@ -194,7 +159,7 @@ distance(meeting, deadline).totalSeconds // 450000
   duration: {
     name: 'duration',
     title: 'Duration',
-    description: 'Format time durations in various styles - perfect for timers, countdowns, and time tracking.',
+    description: 'Turn seconds into a clock, a compact label or a phrase.',
     examples: `\`\`\`ts
 import { duration, durationBetween, until, since } from '@/lib/whenny'
 
@@ -218,14 +183,16 @@ d.totalSeconds   // 3661
 durationBetween('2024-01-15', '2024-01-16').long()
 
 // Countdown helpers
-until('2024-12-31').human()             // "about 11 months"
-since('2024-01-01').compact()           // "45d 2h 30m"
+until(Date.now() + 3_600_000).human()
+since(Date.now() - 90_000).compact()
 \`\`\``,
     configSection: `### Duration Configuration
 
 \`\`\`ts
-// whenny.config.ts
-{
+// In whenny.config.ts, merge these settings with your existing config.
+import type { WhennyUserConfig } from '@/lib/whenny'
+
+const config: WhennyUserConfig = {
   duration: {
     long: {
       hours: (n) => \`\${n} hour\${n === 1 ? '' : 's'}\`,
@@ -242,18 +209,19 @@ since('2024-01-01').compact()           // "45d 2h 30m"
     defaultStyle: 'long',
   },
 }
+export default config
 \`\`\``,
   },
 
   timezone: {
     name: 'timezone',
     title: 'Timezone',
-    description: 'Timezone utilities for working with dates across different time zones.',
+    description: 'Find UTC offsets and local day boundaries in a named time zone.',
     examples: `\`\`\`ts
 import { local, offset, dayBounds, isTodayIn, tz } from '@/lib/whenny'
 
 // Get user's local timezone
-local()                                 // "America/New_York"
+local()                                 // Runtime zone
 
 // Get UTC offset in minutes
 offset('America/New_York')              // -300 (EST) or -240 (EDT)
@@ -281,95 +249,63 @@ tz.dayBounds({ for: 'America/Chicago' })
   calendar: {
     name: 'calendar',
     title: 'Calendar',
-    description: 'Calendar helpers for checking date properties and performing calendar operations.',
+    description: 'Count working days and skip holidays on your calendar.',
     examples: `\`\`\`ts
-import {
-  isToday, isYesterday, isTomorrow, isThisWeek, isThisMonth, isThisYear,
-  isWeekend, isWeekday, isBusinessDay, isPast, isFuture, isBetween,
-  startOf, endOf, add, subtract, daysUntil, daysSince, calendar
-} from '@/lib/whenny'
+import { calendar, createConfig, whenny } from '@/lib/whenny'
 
-// Date checks
-isToday(new Date())                     // true
-isYesterday(Date.now() - 86400000)      // true
-isTomorrow(Date.now() + 86400000)       // true
-isThisWeek('2024-01-15')
-isThisMonth('2024-01-15')
+const workshop = createConfig({
+  defaultTimezone: 'America/New_York',
+  calendar: {
+    businessDays: ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+    holidays: ['2027-01-01'],
+  },
+})
+const order = '2026-12-31T17:00:00Z'
+const ships = calendar.nextBusinessDay(order, workshop)
+whenny(ships).inZone('America/New_York').sortable // "2027-01-02"
+calendar.businessDaysBetween(order, ships, workshop) // 2, both dates count
+calendar.isBusinessDay('2027-01-01T17:00:00Z', workshop) // false
 
-// Weekend/weekday checks
-isWeekend('2024-01-13')                 // true (Saturday)
-isWeekday('2024-01-15')                 // true (Monday)
-isBusinessDay('2024-01-15')             // true (configurable)
-calendar.nextBusinessDay(new Date(2026, 1, 6)) // Monday with the default calendar
-calendar.previousBusinessDay(date)
-calendar.addBusinessDays(date, 5)
-calendar.subtractBusinessDays(date, 3)
-calendar.businessDaysBetween(start, end) // Includes both dates
-
-// Past/future checks
-isPast('2020-01-01')                    // true
-isFuture('2030-01-01')                  // true
-isBetween('2024-06-15', '2024-01-01', '2024-12-31')
-
-// Get boundaries
-startOf('2024-01-15', 'day')            // 2024-01-15 00:00:00
-startOf('2024-01-15', 'week')           // Start of week
-startOf('2024-01-15', 'month')          // 2024-01-01
-endOf('2024-01-15', 'day')              // 2024-01-15 23:59:59.999
-
-// Date math
-add('2024-01-15', 7, 'days')            // 2024-01-22
-subtract('2024-01-15', 1, 'month')      // 2023-12-15
-
-// Countdown helpers
-daysUntil('2024-12-31')                 // days until New Year
-daysSince('2024-01-01')                 // days since New Year
+// Omit the last argument to use your project calendar.
+calendar.startOf(order, 'week')
+calendar.endOf(order, 'day')
+calendar.addBusinessDays(order, 3)
+calendar.subtractBusinessDays(order, 1)
 \`\`\``,
     configSection: `### Calendar Configuration
 
 \`\`\`ts
-// whenny.config.ts
-{
+// In whenny.config.ts, merge these settings with your existing config.
+import type { WhennyUserConfig } from '@/lib/whenny'
+
+const config: WhennyUserConfig = {
   calendar: {
     weekStartsOn: 'sunday',  // or 'monday'
     businessDays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
     holidays: ['2027-01-01'],
   },
 }
+export default config
 \`\`\``,
   },
 
   transfer: {
     name: 'transfer',
     title: 'Transfer Protocol',
-    description: 'Handle date serialization with timezone context - perfect for server/client synchronization.',
+    description: 'Keep the original time zone when sending timestamps between browser and server.',
     examples: `\`\`\`ts
-import { createTransfer, fromTransfer, localTransfer, utcTransfer } from '@/lib/whenny'
+import { createTransfer, fromTransfer, whenny } from '@/lib/whenny'
 
-// === SERVER SIDE ===
-// Create a transfer payload to send to client
-const payload = createTransfer(new Date(), { timezone: 'America/New_York' })
-// { iso: "2024-01-15T20:00:00.000Z", originZone: "America/New_York", originOffset: -300 }
+// Send the exact instant with its original time zone.
+const payload = createTransfer('2027-01-01T02:30Z', {
+  timezone: 'America/New_York',
+})
 
-// Quick helpers
-const local = localTransfer(new Date())   // Uses browser's timezone
-const utc = utcTransfer(new Date())       // Uses UTC
-
-// === CLIENT SIDE ===
-// Receive and work with transferred date
-const received = fromTransfer(payload)
-
-received.date                             // UTC Date object
-received.originZone                       // "America/New_York"
-received.originOffset                     // -300
-
-received.utc()                            // Date in UTC
-received.inOrigin()                       // Date adjusted to origin TZ
-received.startOfDayInOrigin()             // Start of day in origin TZ
-received.endOfDayInOrigin()               // End of day in origin TZ
-received.dayBoundsInOrigin()              // { start, end }
-received.toISO()                          // ISO string
-received.transfer()                       // Payload for re-sending
+// On receipt, choose which calendar to show.
+const { date, originZone } = fromTransfer(payload)
+whenny(date).inZone(originZone).sortable // "2026-12-31"
+whenny(date).inZone('Asia/Tokyo').sortable // "2027-01-01"
+fromTransfer(payload).dayBoundsInOrigin() // { start, end }
 \`\`\``,
   },
 
@@ -421,8 +357,10 @@ parse('tomorrow', { from: new Date('2024-01-15') })
     configSection: `### Natural Language Configuration
 
 \`\`\`ts
-// whenny.config.ts
-{
+// In whenny.config.ts, merge these settings with your existing config.
+import type { WhennyUserConfig } from '@/lib/whenny'
+
+const config: WhennyUserConfig = {
   natural: {
     morning: 9,      // "morning" = 9:00 AM
     afternoon: 14,   // "afternoon" = 2:00 PM
@@ -430,6 +368,7 @@ parse('tomorrow', { from: new Date('2024-01-15') })
     night: 21,       // "night" = 9:00 PM
   },
 }
+export default config
 \`\`\``,
   },
 
@@ -440,48 +379,18 @@ parse('tomorrow', { from: new Date('2024-01-15') })
     examples: `\`\`\`tsx
 import { useRelativeTime, useCountdown, useDateFormatter } from '@/lib/whenny'
 
-// === Auto-updating Relative Time ===
 function Comment({ createdAt }: { createdAt: Date }) {
-  // Updates every 60 seconds by default
-  const timeAgo = useRelativeTime(createdAt)
-  return <span>{timeAgo}</span>  // "5 minutes ago"
+  const label = useRelativeTime(createdAt, { updateInterval: 10_000, smart: true })
+  return <span>{label}</span>
 }
 
-// With custom interval
-const timeAgo = useRelativeTime(date, { updateInterval: 10000 })
-
-// Use smart formatting instead
-const smartTime = useRelativeTime(date, { smart: true })
-
-// === Countdown Timer ===
-function LaunchCountdown({ launchDate }: { launchDate: Date }) {
+function Launch({ launchDate }: { launchDate: Date }) {
   const countdown = useCountdown(launchDate)
-
-  if (countdown.isExpired) {
-    return <span>Launched!</span>
-  }
-
+  const format = useDateFormatter()
   return (
-    <div>
-      <span>{countdown.formatted}</span>  {/* "2d 5h 30m 15s" */}
-      {/* Or individual values */}
-      <span>
-        {countdown.days}d {countdown.hours}h
-        {countdown.minutes}m {countdown.seconds}s
-      </span>
-    </div>
-  )
-}
-
-// === Memoized Formatter ===
-function DateList({ dates }: { dates: Date[] }) {
-  const fmt = useDateFormatter()
-  return (
-    <ul>
-      {dates.map((d, i) => (
-        <li key={i}>{fmt(d).smart()}</li>
-      ))}
-    </ul>
+    <p>
+      {format(launchDate).lg}: {countdown.isExpired ? 'Live' : countdown.formatted}
+    </p>
   )
 }
 \`\`\``,
@@ -490,7 +399,7 @@ function DateList({ dates }: { dates: Date[] }) {
   constants: {
     name: 'constants',
     title: 'Constants',
-    description: 'Useful constants including all IANA timezones, format patterns, and time unit conversions.',
+    description: 'Look up time zone names, format patterns and duration units.',
     examples: `\`\`\`ts
 import {
   TIMEZONES, TIMEZONE_REGIONS, COMMON_TIMEZONES, TIMEZONE_ABBREVIATIONS,
@@ -498,14 +407,14 @@ import {
   WEEKDAYS, MONTHS, isLeapYear, getDaysInMonth
 } from '@/lib/whenny'
 
-// === All 400+ IANA Timezones ===
-TIMEZONES.length                        // 400+
+// Bundled time zone names
+TIMEZONES.length
 TIMEZONES.includes('America/New_York')  // true
 
 // === Timezones by Region ===
-TIMEZONE_REGIONS.America                // ['America/New_York', ...]
-TIMEZONE_REGIONS.Europe                 // ['Europe/London', ...]
-TIMEZONE_REGIONS.Asia                   // ['Asia/Tokyo', ...]
+TIMEZONE_REGIONS.America
+TIMEZONE_REGIONS.Europe
+TIMEZONE_REGIONS.Asia
 
 // === Common Timezones by Country ===
 COMMON_TIMEZONES.US    // US timezones (ET, CT, MT, PT, AK, HI)
@@ -562,18 +471,19 @@ export function generateDocsContent(modules: string[]): string {
 > Auto-generated documentation for your installed Whenny modules.
 > Last updated: ${timestamp}
 
-## Quick Start
+## Use the modules in this project
+
+These files are editable TypeScript, not the full npm library. The imports below assume you are working from the project root. Examples use the default settings unless they define their own rules.
 
 \`\`\`ts
 import { whenny } from '@/lib/whenny'
 
-// The main whenny function
-whenny('2024-01-15').smart()     // Context-aware formatting
-whenny('2024-01-15').relative()  // "3 months ago"
-whenny.now().short()             // "Jan 15"
+const meeting = whenny.utc('2027-01-01T02:30Z')
+meeting.inZone('America/New_York').md // "Dec 31, 2026"
+meeting.md                            // "Jan 1, 2027"
 \`\`\`
 
-## Installed Modules
+## Installed modules
 
 `
 
@@ -600,9 +510,9 @@ whenny.now().short()             // "Jan 15"
   }
 
   // Add MCP section if any modules are installed
-  content += `## AI Assistant Integration (MCP)
+  content += `## Optional local MCP server
 
-Whenny exposes tools to AI assistants via the Model Context Protocol.
+The CLI serves date tools over standard input and output via the Model Context Protocol (MCP). It uses its bundled library, not the files or configuration in this project.
 
 ### Setup for Claude Desktop
 
@@ -638,13 +548,13 @@ Add to your Claude Desktop config (\`claude_desktop_config.json\`):
 
 ## Configuration
 
-All modules can be customized via \`whenny.config.ts\` in your project root.
+Edit \`whenny.config.ts\` in the project root to change shared settings, such as your workweek and relative labels.
 
 See module-specific configuration sections above for details.
 
 ---
 
-*Generated by [Whenny](https://whenny.dev) - Date utilities for the AI era*
+*Generated by [create-whenny](https://whenny.dev/docs).*
 `
 
   return content

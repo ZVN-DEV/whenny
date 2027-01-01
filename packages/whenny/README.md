@@ -1,16 +1,50 @@
 # Whenny
 
-An immutable TypeScript date library in the spirit of Moment.js. No runtime dependencies. Use the same calendar to calculate deadlines and explain them to the person reading them.
+**Dates that think like your app.** Whenny brings Moment.js-style chaining to immutable TypeScript dates with no runtime dependencies. Use the same calendar to calculate a deadline and tell a customer when to expect a reply.
 
 [Documentation](https://whenny.dev/docs) · [Examples](https://whenny.dev/demo) · [Repository](https://github.com/ZVN-DEV/whenny)
 
-## Install
+## Start with the published package
 
 ```sh
 npm install whenny
 ```
 
-## On the server
+Set a reminder without changing the meeting. This works with npm 1.0.8.
+
+```ts
+import { whenny } from 'whenny'
+
+const meeting = whenny('2027-03-16T19:00Z').inZone('America/New_York')
+meeting.subtract(30, 'minutes').clock  // 2:30 PM
+meeting.clock                          // 3:00 PM
+meeting.inZone('Asia/Tokyo').md        // Mar 17, 2027
+```
+
+### Format a timestamp for the person reading it
+
+Use `.xs` through `.xl` when the space is fixed. Use `.smart()` when the age of the event matters more. A relative label updates the next time you format it.
+
+```ts
+import { whenny, compare, duration } from 'whenny'
+
+const sent = whenny('2027-03-16T18:55Z').utc()
+const read = sent.add(5, 'minutes')
+
+sent.sm                        // Mar 16
+sent.xl                        // Tuesday, March 16th, 2027
+sent.smart({ from: read })     // 5 minutes ago
+compare(sent, read).minutes()  // -5
+duration(3661).compact()       // 1h 1m 1s
+```
+
+To change the defaults for your app, import `configure` from `whenny` and a preset such as `slack` from `whenny/themes`. Call `configure(slack)` at startup. Other presets include `casual`, `formal`, `twitter`, `discord`, `github`, `minimal` and `technical`.
+
+## Preview Whenny 2.0
+
+The examples below use the preview source. The 1.x package doesn’t include `whenny/server` or scoped calendars. Read the [migration guide](MIGRATION.md) if you already use Whenny.
+
+### Share one clock across a request
 
 ```ts
 import { context } from 'whenny/server'
@@ -23,7 +57,7 @@ w.now().subtract(318, 'seconds').smartPayload().refreshIn // 42
 
 Omit `now` to snapshot the request time. On the server, `.smart()` without a viewer zone now respects the configured fallback (ISO by default). Use a context or pass `{ for: timezone }`. The [server guide](SERVER.md) covers queries, business hours, booking slots, schedules, billing and label refreshes.
 
-## Give each shop its own calendar
+### Give each shop its own calendar
 
 ```ts
 import { whenny } from 'whenny'
@@ -55,7 +89,7 @@ Rules run in order. Numeric cutoffs are exclusive, in seconds. A string is a pat
 
 Use `configure()` for app defaults or `whenny.withConfig()` for independent request or customer rules. Business shifts exclude the starting date. `calendar.businessDaysBetween` counts both dates. Supply holidays explicitly as local YYYY-MM-DD strings.
 
-## Familiar operations, no mutation
+### Count days or hours across a clock change
 
 ```ts
 import { whenny } from 'whenny'
@@ -72,12 +106,18 @@ start.format('[Q]Q YYYY')                        // Q1 2026
 
 `diff` is signed and truncates toward zero unless the third argument is true. Months use calendar anniversaries. `isSame`, `isBefore`, `isAfter`, `isSameOrBefore` and `isSameOrAfter` accept an optional unit. Instance `isBetween` defaults to open ends; the original standalone `calendar.isBetween` stays inclusive.
 
-## Which time zone?
+### Choose a time zone
 
 Use `whenny(instant).inZone(zone)` to change the display zone without moving the instant. Use `whenny.inZone(zone, '2026-09-01T09:00')` for a local appointment. Repeated wall times select the earlier instant; missing times advance by the gap. An explicit offset wins. Bare ISO dates passed to `whenny('YYYY-MM-DD')` retain native UTC-midnight semantics.
 
 For an API round trip, send `createTransfer(instant, { timezone })` and restore with `whenny.fromTransfer(payload)`. Day bounds include the final millisecond and may span fewer or more than 24 hours. Transfer ISO timestamps require a timezone designator.
 
-Use `.xs` through `.xl` for progressively longer dates, `.relative()` for distances, and `.smart()` for contextual labels. Import `parse` from `whenny/natural` or `slack` from `whenny/themes`. [whenny-react](https://www.npmjs.com/package/whenny-react) provides updating React hooks. [create-whenny](https://www.npmjs.com/package/create-whenny) provides editable templates and a local MCP server.
+### Parse and display local dates
+
+Import `parse` from `whenny/natural` for English phrases. In 2.0, use a request context to resolve phrases such as “next business day at 9am” against your own calendar. Check for `null` when a phrase doesn’t match.
+
+Whenny accepts `Temporal.Instant` and `Temporal.ZonedDateTime` via `epochMilliseconds`. Choose the display zone separately. Use `.localized()` for regional formats. Whenny’s built-in labels cover English, Spanish, French, German, Japanese, Chinese, Portuguese, Italian, Korean and Arabic.
+
+For live timestamps and countdowns, see [whenny-react](https://www.npmjs.com/package/whenny-react). For editable templates and local MCP tools, see [create-whenny](https://www.npmjs.com/package/create-whenny).
 
 MIT

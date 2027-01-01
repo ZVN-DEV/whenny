@@ -2,7 +2,7 @@
 
 ## Overview
 
-Whenny is a TypeScript date formatting library ("date-fns for the AI era"). Monorepo with 3 published packages:
+Whenny is an immutable TypeScript date library in the spirit of Moment.js. The 2.0 preview adds business hours, billing cycles, scheduling and smart labels that share the same calendar. The published 1.0.8 package does not export `whenny/server`. See [the migration guide](packages/whenny/MIGRATION.md).
 
 - **whenny** - Core library, zero production dependencies
 - **whenny-react** - React hooks for date formatting
@@ -20,6 +20,7 @@ The core package (`packages/whenny/src/`) has independent feature modules:
 | `smart/` | Context-aware formatting (picks format based on distance) |
 | `duration/` | Duration display (long, compact, clock, timer, human) |
 | `calendar/` | Date queries (isToday, isWeekend, isBusinessDay, etc.) |
+| `server/` | Request clocks, date ranges, business hours, availability, scheduling and billing |
 | `compare/` | Date comparison operators |
 | `timezone/` | Timezone conversion |
 | `transfer/` | Transfer Protocol for serialization across boundaries |

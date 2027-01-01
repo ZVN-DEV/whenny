@@ -3,8 +3,7 @@
 /**
  * Whenny CLI
  *
- * Add Whenny date utilities to your project in the shadcn style.
- * Code is copied directly into your project for full ownership.
+ * Copy editable date modules or run Whenny’s local MCP server.
  */
 
 import { Command } from 'commander'
@@ -22,21 +21,21 @@ const program = new Command()
 
 program
   .name('whenny')
-  .description('Add Whenny date utilities to your project')
+  .description('Copy editable TypeScript date modules or run Whenny’s local MCP server')
   .version(__CLI_VERSION__)
 
 program
   .command('init')
-  .description('Initialize Whenny in your project')
-  .option('-y, --yes', 'Skip prompts and use defaults')
-  .option('--minimal', 'Add only core utilities')
-  .option('--full', 'Add all utilities')
+  .description('Create whenny.config.ts and copy the modules you choose')
+  .option('-y, --yes', 'Use the default modules: core, relative and smart')
+  .option('--minimal', 'Copy only the core module')
+  .option('--full', 'Copy all templates, including hooks that require React')
   .option('--path <path>', 'Path to add files (default: src/lib/whenny)')
   .action(init)
 
 program
   .command('add')
-  .description('Add a Whenny module to your project')
+  .description('Copy modules and their dependencies into an existing Whenny directory')
   .argument('[modules...]', 'Modules to add (e.g., relative smart timezone)')
   .option('--path <path>', 'Path to add files')
   .option('--overwrite', 'Overwrite existing files')
@@ -51,7 +50,7 @@ program
 
 program
   .command('diff')
-  .description('Show changes between installed and latest version')
+  .description('Compare an installed file with this CLI’s template')
   .argument('<module>', 'Module to diff')
   .action(diff)
 
@@ -74,7 +73,7 @@ program
 program
   .command('test-install')
   .alias('test')
-  .description('Run the test fair - integration tests in a fresh project')
+  .description('Run integration tests in a fresh project')
   .option('--keep', 'Keep the test directory after running')
   .option('--verbose', 'Show detailed output')
   .option('--output <path>', 'Custom path for results HTML')
@@ -82,7 +81,7 @@ program
 
 program
   .command('mcp')
-  .description('Start the MCP server for AI assistant integration')
+  .description('Run the bundled date tools as a local MCP server over stdio')
   .action(mcp)
 
 program.parse()

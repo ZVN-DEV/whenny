@@ -2,7 +2,7 @@
   "name": "whenny-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Whenny - A modern date library for the AI era",
+  "description": "Whenny: immutable TypeScript dates, business calendars and scheduling",
   "workspaces": [
     "packages/*",
     "apps/*"

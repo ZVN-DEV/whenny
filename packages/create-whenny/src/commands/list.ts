@@ -39,7 +39,7 @@ export async function list(options: ListOptions): Promise<void> {
 
   if (options.installed) {
     if (installedModules.size === 0) {
-      console.log(chalk.gray('  No modules installed. Run `npx whenny init` to get started.'))
+      console.log(chalk.gray('  No modules installed. Run `npx create-whenny init` to get started.'))
     } else {
       console.log(chalk.gray('  Installed:'))
       installedModules.forEach(m => {
@@ -62,6 +62,6 @@ export async function list(options: ListOptions): Promise<void> {
   }
 
   console.log()
-  console.log(chalk.gray('  Add modules with: npx whenny add <module>'))
+  console.log(chalk.gray('  Add modules with: npx create-whenny add <module>'))
   console.log()
 }

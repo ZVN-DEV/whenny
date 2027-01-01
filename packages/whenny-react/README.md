@@ -1,157 +1,130 @@
 # whenny-react
 
-React hooks and utilities for the Whenny date library.
+Show a countdown on a booking page, update a comment’s age, or display a meeting in the viewer’s time zone. Whenny gives you immutable TypeScript dates with Moment.js-style chaining. These hooks keep your React UI in sync.
 
-## Installation
+## Install
 
-```bash
-npm install whenny whenny-react
+Use React 18 or later. The hooks depend on `whenny`, so you only need to install `whenny-react` unless you also import the core library directly.
+
+```sh
+npm install whenny-react
 ```
 
-## Hooks
+Use the examples in client components. For timestamps that cross time zones, pass an ISO string with an explicit offset, such as `2027-03-14T16:00:00Z`.
 
-### useRelativeTime
+## Keep a timestamp current
 
-Auto-updating relative time display.
+`useRelativeTime` refreshes once a minute by default. Pass `smart: true` to switch from “5 minutes ago” to a clock time or a calendar date as the comment ages.
 
 ```tsx
 import { useRelativeTime } from 'whenny-react'
 
-function Comment({ createdAt }) {
-  // Updates automatically every minute by default
-  const timeAgo = useRelativeTime(createdAt)
+export function CommentTime({ postedAt }: { postedAt: string }) {
+  const label = useRelativeTime(postedAt, {
+    smart: true,
+    timezone: 'America/New_York',
+    placeholder: postedAt,
+  })
 
-  return <span>{timeAgo}</span>
+  return <time dateTime={postedAt}>{label}</time>
 }
-
-// With custom update interval (ms)
-const timeAgo = useRelativeTime(date, { updateInterval: 30000 })
 ```
 
-### useCountdown
+The server and the first client render show the placeholder. Set `updateInterval` in milliseconds to change how often the label refreshes.
 
-Live countdown timer to a target date.
+## Count down to a deadline
+
+`useCountdown` updates every second by default. Check `isMounted` before showing the countdown so the initial zero doesn’t look like an expired booking.
 
 ```tsx
 import { useCountdown } from 'whenny-react'
 
-function EventCountdown({ eventDate }) {
-  const { days, hours, minutes, seconds, formatted, isComplete } = useCountdown(eventDate)
+export function BookingHold({ expiresAt }: { expiresAt: string }) {
+  const { isMounted, isExpired, formatted } = useCountdown(expiresAt)
 
-  if (isComplete) return <span>Event started!</span>
-
-  return (
-    <div>
-      <span>{days}d {hours}h {minutes}m {seconds}s</span>
-      <span>{formatted}</span>
-    </div>
-  )
+  if (!isMounted) return null
+  return <span>{isExpired ? 'Hold expired' : `Held for ${formatted}`}</span>
 }
 ```
 
-### useDateFormatter
+## Format a date without changing it
 
-Memoized date formatting hook.
+`useDateFormatter` returns a function. Call it with a timestamp, then use the resulting Whenny date to format both ends of a meeting.
 
 ```tsx
 import { useDateFormatter } from 'whenny-react'
 
-function EventCard({ date }) {
-  const formatter = useDateFormatter()
+export function Meeting({ startsAt }: { startsAt: string }) {
+  const format = useDateFormatter()
+  const start = format(startsAt).utc()
+  const end = start.add(45, 'minutes')
 
-  return (
-    <div>
-      <p>{formatter.smart(date)}</p>
-      <p>{formatter.format(date, '{weekday}, {monthFull} {day}')}</p>
-    </div>
-  )
+  return <span>{start.clock} to {end.clock} UTC</span>
 }
 ```
 
-### useTimezone
+## Share a time zone across components
 
-Timezone context provider and hook.
+`TimezoneProvider` keeps the selected zone in React context. Read it with `useTimezone` and pass it to `.inZone()` to display the same instant in another city.
 
 ```tsx
-import { TimezoneProvider, useTimezone } from 'whenny-react'
+import { TimezoneProvider, useDateFormatter, useTimezone } from 'whenny-react'
 
-// Wrap your app
-function App() {
+export function Schedule() {
   return (
-    <TimezoneProvider defaultTimezone="America/New_York">
-      <MyApp />
+    <TimezoneProvider initialTimezone="America/New_York" persist={false}>
+      <MeetingTime />
     </TimezoneProvider>
   )
 }
 
-// Use in components
-function EventTime({ date }) {
-  const { timezone, setTimezone, format } = useTimezone()
+function MeetingTime() {
+  const { timezone, setTimezone } = useTimezone()
+  const format = useDateFormatter()
+  const start = format('2027-03-14T16:00:00Z').inZone(timezone)
 
   return (
-    <div>
-      <p>Current timezone: {timezone}</p>
-      <p>{format(date)}</p>
-      <button onClick={() => setTimezone('Europe/London')}>
-        Switch to London
-      </button>
-    </div>
+    <label>
+      {start.md} at {start.clock}{' '}
+      <select value={timezone} onChange={e => setTimezone(e.target.value)}>
+        <option value="America/New_York">New York</option>
+        <option value="Europe/London">London</option>
+      </select>
+    </label>
   )
 }
 ```
 
-### useShadcnCalendar
+By default, the provider checks local storage before using `initialTimezone`. This example disables persistence so the server and browser start in the same zone.
 
-Integration helpers for shadcn/ui Calendar component (react-day-picker).
+## Set booking rules in a date picker
+
+`useShadcnCalendar` supplies date rules and labels. Your component owns the selection. This example uses the optional `react-day-picker` package. You can also pass these props to a shadcn/ui Calendar that wraps DayPicker.
 
 ```tsx
+import { useState } from 'react'
+import { DayPicker } from 'react-day-picker'
 import { useShadcnCalendar } from 'whenny-react'
-import { Calendar } from '@/components/ui/calendar'
 
-function DatePicker() {
-  const {
-    selected,
-    setSelected,
-    formatSelected,
-    modifiers,
-    modifiersStyles,
-    isDateDisabled,
-  } = useShadcnCalendar({
+export function BookingDate() {
+  const [selected, setSelected] = useState<Date>()
+  const { formatSelected, isDisabled } = useShadcnCalendar({
     disableWeekends: true,
     disablePast: true,
-    minDate: new Date(),
-    maxDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
   })
 
   return (
-    <div>
-      <p>Selected: {formatSelected()}</p>
-      <Calendar
+    <>
+      <DayPicker
         mode="single"
         selected={selected}
         onSelect={setSelected}
-        modifiers={modifiers}
-        modifiersStyles={modifiersStyles}
-        disabled={isDateDisabled}
+        disabled={isDisabled}
       />
-    </div>
+      <p>{selected ? formatSelected(selected) : 'Choose a date'}</p>
+    </>
   )
 }
 ```
 
-## Features
-
-- **Auto-updating** - Times update automatically without manual refresh
-- **SSR Safe** - All hooks handle server-side rendering properly
-- **Configurable** - Works with your Whenny configuration
-- **TypeScript** - Full type definitions included
-- **Lightweight** - Minimal bundle size, tree-shakeable
-
-## Requirements
-
-- React 18+
-- whenny (peer dependency)
-
-## License
-
-MIT
+[Whenny documentation](https://whenny.dev/docs) · [Live examples](https://whenny.dev/demo) · [MIT license](https://github.com/ZVN-DEV/whenny/blob/main/LICENSE)

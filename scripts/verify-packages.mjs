@@ -96,7 +96,7 @@ try {
   })
   const run = (cmd, args) => execFileSync(cmd, args, { cwd: dir, stdio: 'inherit' })
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ private: true }))
-  const peers = ['react', '@types/react', '@types/node'].map(name =>
+  const peers = ['react', '@types/react', '@types/node', 'react-day-picker', 'date-fns'].map(name =>
     `${name}@${require(`${name}/package.json`).version}`
   )
   run('npm', ['install', '--prefix', dir, '--no-audit', '--no-fund', '--ignore-scripts',
@@ -110,11 +110,27 @@ try {
     if (name === 'whenny') {
       assert.deepEqual(Object.keys(installed.dependencies ?? {}), [], 'Core must have no runtime dependencies')
       assert.match(readFileSync(join(path, 'SERVER.md'), 'utf8'), /whenny\/server/)
+      assert.match(readFileSync(join(path, 'MIGRATION.md'), 'utf8'), /Whenny 1\.x to 2\.0/)
+    }
+  }
+  // Check the copyable examples against the installed declarations without
+  // executing documentation. Each block is a separate consumer module.
+  const examples = []
+  for (const name of ['whenny', 'whenny-react']) {
+    const readme = readFileSync(join(dir, 'node_modules', name, 'README.md'), 'utf8')
+    const blocks = [...readme.matchAll(/^```(tsx?|typescript)\r?\n([\s\S]*?)^```\s*$/gm)]
+    assert(blocks.length, `No TypeScript examples found in ${name}/README.md`)
+    for (const [index, [, language, code]] of blocks.entries()) {
+      const file = `${name}-example-${index + 1}.${language === 'tsx' ? 'tsx' : 'ts'}`
+      writeFileSync(join(dir, file), code)
+      examples.push(file)
     }
   }
   for (const extension of ['mts', 'cts']) writeFileSync(join(dir, 'consumer.' + extension), consumer)
   run(process.execPath, [require.resolve('typescript/bin/tsc'), '--strict', '--module', 'NodeNext',
-    '--target', 'ES2020', '--types', 'node', 'consumer.mts', 'consumer.cts'])
+    '--target', 'ES2020', '--types', 'node', '--jsx', 'react-jsx',
+    'consumer.mts', 'consumer.cts', ...examples])
+  console.log(`Type-checked ${examples.length} examples from the packed READMEs.`)
   run(process.execPath, ['consumer.mjs'])
   run(process.execPath, ['consumer.cjs'])
   const cli = join(dir, 'node_modules', '.bin', 'create-whenny')

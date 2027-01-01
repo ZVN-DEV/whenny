@@ -1,7 +1,7 @@
 {
   "name": "create-whenny",
   "version": "1.1.0",
-  "description": "CLI for adding Whenny date utilities to your project",
+  "description": "Copy editable TypeScript date helpers into your project. Customize calendars, time zones and relative labels, or run Whenny’s local MCP server.",
   "keywords": [
     "whenny",
     "date",
@@ -22,6 +22,9 @@
     "dayjs",
     "date-fns",
     "date-library",
+    "business-days",
+    "relative-time",
+    "calendar",
     "timezone",
     "mcp",
     "mcp-server",
