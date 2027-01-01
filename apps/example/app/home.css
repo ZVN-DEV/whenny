@@ -20,6 +20,9 @@
   transform: translateY(-50%);
   background: url('/whenny-bay.webp') center / 100% 100% no-repeat;
 }
+.landscape canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.landscape canvas[data-ready=true] { opacity: 1; }
+.landscape canvas[data-ready=true] + .sun-clock { left: var(--clock-x); top: var(--clock-y); }
 .sun-clock {
   position: absolute;
   left: 79.57%;
@@ -103,9 +106,29 @@
   .start a svg { width: 16px; }
   .install-command { font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .sun-clock .seconds { display: none; }
+.cover.after-dark .intro, body:has(.cover.after-dark) .home-head {
+  --ink: #fff9ef;
+  --accent-ink: #ffcc79;
+  color: var(--ink);
 }
+.after-dark .start a { color: #121f34; }
+.after-dark .start a:hover { background: #ffe0a2; }
+.after-dark .seconds path { stroke: #c2431c; }
+.motion-toggle {
+  position: absolute;
+  bottom: clamp(16px, 2vw, 32px);
+  left: var(--gutter);
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #fff9ef85;
+  border-radius: 50%;
+  color: #fff9ef;
+  background: #121f34b8;
+}
+.motion-toggle:hover { background: #121f34; }
+.motion-toggle:focus-visible { outline-color: #fff9ef; }
 
 .stories { padding: clamp(48px, 6vw, 110px) var(--gutter); background: var(--ink); color: var(--field); }
 .stories :focus-visible { outline-color: var(--field); }

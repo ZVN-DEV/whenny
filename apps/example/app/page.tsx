@@ -14,9 +14,7 @@ export default function HomePage() {
   return (
     <main className="home">
       <section className="cover">
-        <div className="landscape">
-          <SunClock initialTime={initialTime} />
-        </div>
+        <SunClock initialTime={initialTime} />
         <div className="intro">
           <h1>Dates that think<br />like your app.</h1>
           <p>Whenny brings Moment.js-style chaining to immutable TypeScript dates. In 2.0, one calendar drives bookings, billing, and deadlines.</p>
