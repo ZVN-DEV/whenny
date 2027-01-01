@@ -1,3 +1,4 @@
+import type { Gust } from './breeze'
 import { birds } from './gulls'
 import { fade, type Sunlight } from './sunlight'
 import { lighting, surface, tall, type Print } from './print'
@@ -74,7 +75,7 @@ function sky(ctx: Ctx, print: Print, sun: Sunlight, disk: HTMLCanvasElement, t: 
   }
 }
 
-function sea(ctx: Ctx, print: Print, plate: HTMLCanvasElement, sun: Sunlight, t: number) {
+function sea(ctx: Ctx, print: Print, plate: HTMLCanvasElement, sun: Sunlight, t: number, gusts: Gust[]) {
   const { water, layout, width, height } = print
   const { horizon } = layout
   const { x } = orbit(print, sun)
@@ -97,22 +98,62 @@ function sea(ctx: Ctx, print: Print, plate: HTMLCanvasElement, sun: Sunlight, t:
     ctx.globalAlpha = (.72 - .34 * d) * glint
     ctx.fillRect(sx + 6 * Math.cos(wave), horizon + (height - horizon) * d, size, 1 + d)
   }
+  for (const gust of gusts) ripples(ctx, print, gust)
   ctx.restore()
 }
 
+// The gust travels, but the highlights stay on the water, brightening in
+// sequence. Sparse, broken edges keep them close to the ink in the print.
+function ripples(ctx: Ctx, print: Print, { age, direction, strength }: Gust) {
+  const { width, height, layout } = print
+  const front = direction > 0 ? .23 + age * .63 : 1.04 - age * .63
+  const intensity = strength * fade(0, .14, age) * (1 - fade(1, 1.4, age))
+  if (!intensity) return
+
+  for (let i = 0; i < 560; i++) {
+    const depth = scatter(i + 343)
+    const position = .24 + scatter(i + 81) * .7
+    const distance = (front - position + .05 * Math.sin(depth * 7)) * direction
+    if (distance < -.1 || distance > .21) continue
+    const peak = fade(-.1, 0, distance) * (1 - fade(0, .21, distance))
+    const glint = .5 + .5 * Math.sin(age * 13 + i)
+    const x = position * width + distance * direction * 36
+    const y = layout.horizon + depth * (height - layout.horizon)
+    const length = (6 + depth * 19) * (.35 + glint)
+    ctx.globalAlpha = intensity * peak * glint
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.quadraticCurveTo(x + length * .38, y - 1 - depth * 5, x + length, y)
+    ctx.fill()
+    ctx.fillRect(x + length + 2, y, length * .21, 1)
+  }
+  ctx.globalAlpha = 1
+}
+
+// The far bank responds a little later. Each bank rebounds once before
+// settling back into its quiet sway.
+function bend(gust: Gust, left: number) {
+  const upwind = (left === 0) === (gust.direction > 0)
+  const t = gust.age - (upwind ? 0 : .69)
+  const push = fade(0, .22, t) * (1 - fade(.22, .68, t))
+  const recoil = fade(.48, .74, t) * (1 - fade(.74, 1.1, t))
+  return gust.strength * gust.direction * (push * 16 - recoil * 4)
+}
+
 // Shear from the stems, not the roots. Vary the wind between the banks.
-function wind(ctx: Ctx, print: Print, plate: HTMLCanvasElement, t: number, lean: number) {
+function wind(ctx: Ctx, print: Print, plate: HTMLCanvasElement, t: number, gusts: Gust[]) {
   const { width, height, layout } = print
   for (const [left, right, top] of layout.grass) {
     const gust = Math.sin(t * 1.31 + left) * 3.5 + Math.sin(t * 2.1) * 1.4
-    const inset = 12
+    const push = gusts.reduce((sum, pulse) => sum + bend(pulse, left), 0)
+    const inset = 24
     ctx.save()
     ctx.beginPath()
     ctx.rect(left, top, right - left, height - top)
     ctx.clip()
     for (let y = top; y < height; y += 3) {
       const d = (y - top) / (height - top)
-      const drift = (gust + 2.2 * Math.sin(t * 2.5 - d * 2.5) + lean * 4) * (1 - d)
+      const drift = (gust + 2.2 * Math.sin(t * 2.5 - d * 2.5) + push) * (1 - d)
       const begin = Math.max(0, left - inset)
       const end = Math.min(width, right + inset)
       ctx.globalAlpha = fade(0, .19, d)
@@ -122,9 +163,39 @@ function wind(ctx: Ctx, print: Print, plate: HTMLCanvasElement, t: number, lean:
   }
 }
 
+// A few loose seed heads follow a strong gust off the upwind bank.
+function seeds(ctx: Ctx, print: Print, { age, direction, strength }: Gust, dark: boolean) {
+  if (strength < .35) return
+  const { width, height, layout } = print
+  const [left, right, top] = layout.grass[direction > 0 ? 0 : 1]
+  ctx.save()
+  ctx.fillStyle = dark ? '#cee4ff' : '#ffe1a2'
+  for (let i = 1; i <= 7; i++) {
+    const t = (age - i * .04) / 1.5
+    if (t <= 0 || t >= 1) continue
+    const scale = .5 + scatter(i + 193) * .8
+    const x = left + (.14 + .7 * scatter(i)) * (right - left)
+    const y = top + (height - top) * (.18 + .42 * scatter(i + 35))
+    const lift = (100 + 160 * scatter(i + 62)) * strength
+    ctx.save()
+    ctx.globalAlpha = .86 * strength * fade(0, .12, t) * (1 - fade(.54, 1, t))
+    ctx.translate(x + direction * t * width * (.19 + scale * .17) * strength,
+      y - lift * Math.sin(t * 2.3) + 11 * Math.sin(t * 8 + i))
+    ctx.rotate(direction * (.65 * Math.sin(i + t * 9) + t * 2.5 - .8))
+    ctx.scale(scale, scale * (.3 + Math.abs(Math.cos(i + t * 7))))
+    ctx.beginPath()
+    ctx.moveTo(-6, 1)
+    ctx.quadraticCurveTo(-1, -3, 6, 0)
+    ctx.quadraticCurveTo(1, 1.5, -6, 1)
+    ctx.fill()
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
 export function paint(
   ctx: Ctx, print: Print, plate: HTMLCanvasElement, sun: Sunlight, disk: HTMLCanvasElement,
-  t: number, lean: number, scroll: number,
+  t: number, scroll: number, gusts: Gust[],
 ) {
   const { width, height, layout } = print
   ctx.drawImage(plate, 0, 0)
@@ -133,11 +204,11 @@ export function paint(
   // than the islands, which in turn move faster than the distant ridges.
   const depth = height - layout.horizon
   ctx.translate(0, layout.horizon)
-  ctx.transform(1, 0, -lean * 15 / depth, 1 + scroll * .14, 0, 0)
+  ctx.scale(1, 1 + scroll * .14)
   ctx.translate(0, -layout.horizon)
   ctx.drawImage(plate, 0, layout.horizon, width, depth, 0, layout.horizon, width, depth)
-  sea(ctx, print, plate, sun, t)
-  wind(ctx, print, plate, t, lean)
+  sea(ctx, print, plate, sun, t, gusts)
+  wind(ctx, print, plate, t, gusts)
   if (sun.altitude < 4) {
     const [lx, ly] = layout.lamp
     const glow = ctx.createRadialGradient(lx, ly, 2, lx, ly, 34)
@@ -150,4 +221,5 @@ export function paint(
   }
   ctx.restore()
   sky(ctx, print, sun, disk, t)
+  for (const gust of gusts) seeds(ctx, print, gust, sun.altitude < -2)
 }

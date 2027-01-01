@@ -1,5 +1,5 @@
 import { whenny } from 'whenny'
-import { glass } from './glass'
+import { breeze } from './breeze'
 import { celestial, orbit, paint } from './motion'
 import { expose, lighting, separatePrint, tall, wide } from './print'
 import { sunlight } from './sunlight'
@@ -8,7 +8,7 @@ import { sunlight } from './sunlight'
 export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving: boolean) {
   const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) return
-  const pane = glass()
+  const wind = breeze()
   let disposed = false
   let running = moving
   let visible = true
@@ -16,8 +16,6 @@ export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving
   let timer = 0
   let seconds = 0
   let last = 0
-  let target = 0
-  let lean = 0
   let scroll = 0
   let current: HTMLImageElement | undefined
   let draw: ((now: number) => void) | undefined
@@ -28,27 +26,24 @@ export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving
     if (last && now - last < 1000 / 30 - 1) return
     if (last) seconds += Math.min(70, now - last) / 1000
     last = now
-    lean += (target - lean) * .09
     draw(now)
   }
 
   function refresh() {
     cancelAnimationFrame(frame)
     last = 0
-    if (document.hidden || !visible) pane.clear()
+    if (document.hidden || !visible) wind.clear()
     tick(performance.now())
   }
 
   function point(e: PointerEvent) {
     if (!running || !draw || !visible) return
-    const box = canvas.getBoundingClientRect()
-    const x = (e.clientX - box.left) / box.width
-    const y = (e.clientY - box.top) / box.height
-    target = x * 2 - 1
-    pane.move(x * canvas.width, y * canvas.height)
+    if (!e.isPrimary || (e.target instanceof Element && e.target.closest('a, button'))) {
+      wind.leave()
+      return
+    }
+    wind.move(e.clientX, e.clientY, performance.now())
   }
-
-  function reset() { target = 0 }
 
   function depth() {
     if (!running || !visible) return
@@ -72,6 +67,7 @@ export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving
     if (current?.getAttribute('src') === layout.url) return
     const image = new Image()
     current = image
+    wind.clear()
     canvas.dataset.ready = 'false'
     cover.classList.remove('after-dark')
     draw = updateLight = undefined
@@ -94,10 +90,7 @@ export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving
         cover.style.setProperty('--clock-x', x / print.width * 100 + '%')
         cover.style.setProperty('--clock-y', y / print.height * 100 + '%')
         cover.classList.toggle('after-dark', lighting(sun).dark)
-        draw = timestamp => {
-          paint(ctx, print, plate, sun, disk, seconds, lean, scroll)
-          if (running) pane.refract(ctx, timestamp)
-        }
+        draw = timestamp => paint(ctx, print, plate, sun, disk, seconds, scroll, wind.sample(timestamp))
         canvas.dataset.ready = 'true'
       }
       sync()
@@ -114,17 +107,19 @@ export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving
   observer.observe(cover)
   document.addEventListener('visibilitychange', sync)
   window.addEventListener('scroll', depth, { passive: true })
+  cover.addEventListener('pointerdown', point, { passive: true })
   cover.addEventListener('pointermove', point, { passive: true })
-  cover.addEventListener('pointerleave', reset)
-  cover.addEventListener('pointerup', reset)
+  cover.addEventListener('pointercancel', wind.leave)
+  cover.addEventListener('pointerleave', wind.leave)
+  cover.addEventListener('pointerup', wind.leave)
   load()
 
   return {
     move(value: boolean) {
       running = value
       if (!value) {
-        pane.clear()
-        lean = target = scroll = 0
+        wind.clear()
+        scroll = 0
       }
       sync()
     },
@@ -136,9 +131,11 @@ export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving
       observer.disconnect()
       document.removeEventListener('visibilitychange', sync)
       window.removeEventListener('scroll', depth)
+      cover.removeEventListener('pointerdown', point)
       cover.removeEventListener('pointermove', point)
-      cover.removeEventListener('pointerleave', reset)
-      cover.removeEventListener('pointerup', reset)
+      cover.removeEventListener('pointercancel', wind.leave)
+      cover.removeEventListener('pointerleave', wind.leave)
+      cover.removeEventListener('pointerup', wind.leave)
     },
   }
 }
