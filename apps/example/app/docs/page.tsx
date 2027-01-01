@@ -207,7 +207,7 @@ function InstallationSection() {
       <p className="text-slate-600 mb-6">Whenny is a TypeScript date library in the spirit of Moment.js. Each calculation gives you a new date and leaves the original intact.</p>
 
       <h2>Install from npm</h2>
-      <p>The current release is <strong>1.0.8</strong>. The core has no runtime dependencies.</p>
+      <p>Whenny <strong>2.0</strong> includes the server tools. The core has no runtime dependencies.</p>
       <CodeBlock>{`npm install whenny`}</CodeBlock>
       <CodeBlock>{`import { whenny } from 'whenny'
 
@@ -223,8 +223,8 @@ meeting.clock  // 3:00 PM`}</CodeBlock>
       <CodeBlock>{`npm install whenny-react`}</CodeBlock>
       <CodeBlock>{`import { useRelativeTime, useCountdown } from 'whenny-react'`}</CodeBlock>
 
-      <h2>Preview Whenny 2.0</h2>
-      <p>Set business hours once and use the same calendar for bookings, deadlines and recurring jobs. <Link className="underline" href="/server">Try the server examples</Link> in this source build. The npm release doesn’t include <code>whenny/server</code> yet.</p>
+      <h2>Use a calendar on the server</h2>
+      <p>Set business hours once and use the same calendar for bookings, deadlines and recurring jobs. <Link className="underline" href="/server">Try the server examples</Link> or import <code>whenny/server</code> from the same package.</p>
 
       <div className="install-builder">
         <h2 className="text-lg font-medium text-blue-900 mb-2">Copy the source with the CLI</h2>
@@ -293,11 +293,14 @@ meeting.clock  // 3:00 PM`}</CodeBlock>
 function UpgradingSection() {
   return (
     <DocSection title="Upgrading">
-      <p>Check which packages you use before upgrading. The published release is 1.0.8. The 2.0 preview on this site runs from source.</p>
-      <CodeBlock>{`npm ls whenny whenny-react`}</CodeBlock>
+      <p>Check which packages you use before upgrading. If you use the React hooks, upgrade both packages together.</p>
+      <CodeBlock>{`npm ls whenny whenny-react
+npm install whenny@2
+# With React:
+npm install whenny@2 whenny-react@2`}</CodeBlock>
 
       <h2>What changes in Whenny 2.0</h2>
-      <p>Give each request its own clock, time zone and calendar. Use the same rules to find an appointment, calculate a deadline and format the result. <Link href="/server" className="underline">Explore the 2.0 preview.</Link></p>
+      <p>Give each request its own clock, time zone and calendar. Use the same rules to find an appointment, calculate a deadline and format the result. <Link href="/server" className="underline">Explore the server tools.</Link></p>
 
       <h2>Set the viewer’s time zone</h2>
       <p>In 2.0, calling <code>.smart()</code> on a server without a zone warns and returns an ISO timestamp by default. You can pass the zone explicitly in both versions.</p>
@@ -344,8 +347,8 @@ meeting.xl                         // Tuesday, March 16th, 2027
 meeting.format('ddd [at] h:mm A')  // Tue at 3:00 PM
 meeting.smart({ for: 'Asia/Tokyo' })`}</CodeBlock>
 
-      <h2>Preview 2.0: find the next opening</h2>
-      <p>In the 2.0 source build, you can check availability before you send the invitation. The example team closes on March 17.</p>
+      <h2>Find the next opening</h2>
+      <p>Use Whenny 2.0 to check availability before you send the invitation. The example team closes on March 17.</p>
       <CodeBlock>{`import { context } from 'whenny/server'
 
 const team = context({
@@ -478,7 +481,7 @@ date.datetime()   // "Jan 15, 3:30 PM"
 date.iso()        // "2024-01-15T15:30:00.000Z"`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Format tokens</h2>
-      <p>In the 2.0 preview, <code>Q</code> and <code>Qo</code> give the quarter and its ordinal. Use <code>X</code> for Unix seconds and <code>x</code> for milliseconds.</p>
+      <p>In 2.0, <code>Q</code> and <code>Qo</code> give the quarter and its ordinal. Use <code>X</code> for Unix seconds and <code>x</code> for milliseconds.</p>
       <div className="overflow-x-auto my-4">
         <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
           <thead className="bg-slate-50">
@@ -551,7 +554,7 @@ const options = { for: 'America/New_York', from: '2027-03-16T19:00Z' }
 whenny(posted).smart(options) // 5 minutes ago
 smart(posted, options)         // 5 minutes ago`}</CodeBlock>
 
-      <h2>Preview 2.0: use your own labels</h2>
+      <h2>Use your own labels</h2>
       <p>Rules run in order. A number is a cutoff in seconds. A callback can read the local day, workweek and holidays. Its return value is displayed as written.</p>
       <CodeBlock>{`import { whenny } from 'whenny'
 
@@ -600,7 +603,7 @@ function CompareSection() {
   return (
     <DocSection title="Date Comparison">
       <p className="text-slate-600 mb-6">Compare instants or count calendar days in a chosen time zone.</p>
-      <h2>Preview 2.0: compare dates in a chain</h2>
+      <h2>Compare dates in a chain</h2>
       <p>Use calendar days for a deadline and elapsed hours for a timer. The same local hour tomorrow can be 23 or 25 hours away.</p>
       <CodeBlock>{`import { whenny } from 'whenny'
 
@@ -698,7 +701,7 @@ function ServerSection() {
   const signup = w.utc('2027-01-31')
   return (
     <DocSection title="Server">
-      <p>The <strong>Whenny 2.0 preview</strong> includes <code>whenny/server</code>. Use one calendar per request to set support deadlines, find open slots and query local days. The 1.x package doesn’t export this module.</p>
+      <p><strong>Whenny 2.0</strong> includes <code>whenny/server</code>. Use one calendar per request to set support deadlines, find open slots and query local days. The 1.x package doesn’t export this module.</p>
       <h2>Count only the hours you’re open</h2>
       <p>In this example, a ticket arrives an hour before closing. A holiday follows the weekend. The three-hour reply window pauses until the office opens again.</p>
       <CodeBlock>{`import { context } from 'whenny/server'
@@ -806,7 +809,7 @@ function CalendarSection() {
   return (
     <DocSection title="Calendar Helpers">
       <p className="text-slate-600 mb-6">
-        Choose a workweek for your team. In the 2.0 preview, you can also exclude specific holidays. Whenny doesn’t assume a country’s holiday calendar.
+        Choose a workweek for your team. In 2.0, you can also exclude specific holidays. Whenny doesn’t assume a country’s holiday calendar.
       </p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Day Queries</h2>
@@ -908,7 +911,7 @@ parse('next friday at 10:30')
 parse('in 2 hours')
 parse('in 30 minutes')
 parse('in 3 days')`}</CodeBlock>
-      <h2>Preview 2.0: parse working days</h2>
+      <h2>Parse working days</h2>
       <CodeBlock>{`import { createConfig } from 'whenny'
 import { parse } from 'whenny/natural'
 
@@ -1054,7 +1057,7 @@ configure({
 function CLISection() {
   return (
     <DocSection title="CLI">
-      <p className="text-slate-600 mb-6">Copy only the date helpers you want to edit. The CLI writes TypeScript files and a shared configuration. For the full 2.0 server preview, use the library source instead.</p>
+      <p className="text-slate-600 mb-6">Copy only the date helpers you want to edit. The CLI writes TypeScript files and a shared configuration. For server tools, install <code>whenny</code> and import <code>whenny/server</code>.</p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Initialize</h2>
       <CodeBlock>{`npx create-whenny init

@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 2.0.0 (unreleased)
+## 2.0.0 - 2027-01-01
 
 Whenny 2.0 puts calendar rules into immutable TypeScript dates. A support deadline, the next available appointment and a customer’s reply label can all use one calendar.
 
@@ -14,7 +14,7 @@ Whenny 2.0 puts calendar rules into immutable TypeScript dates. A support deadli
 - Compare dates in a selected zone, count calendar days across clock changes and format quarter or Unix time tokens.
 - Apply holidays and custom label rules. The CLI also generates editable calendar helpers and bundles the local MCP tools.
 
-The published 1.x release is 1.0.8. Read the [2.0 migration guide](packages/whenny/MIGRATION.md) for server label fallbacks, stricter inputs and changes to time zone handling. The 1.1.0 source changes below are also included in this preview.
+If you use Whenny 1.x, read the [2.0 migration guide](packages/whenny/MIGRATION.md) for server label fallbacks, stricter inputs and changes to time zone handling. The 1.1.0 source changes below are included in 2.0.
 
 ## 1.1.0 (source tag only) - 2026-03-27
 

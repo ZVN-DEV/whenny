@@ -1,6 +1,6 @@
-# Whenny on the server: 2.0 preview
+# Whenny 2.0 on the server
 
-Use a customer’s calendar to find the next appointment, query a local day and tell support when to reply. These examples use the 2.0 preview source. The published 1.0.8 package doesn’t export `whenny/server`.
+Use a customer’s calendar to find the next appointment, query a local day and tell support when to reply. Install `whenny@2` and import the server helpers from `whenny/server`.
 
 Create one context per request, job or replay. The examples below share this one:
 

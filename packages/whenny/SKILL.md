@@ -1,6 +1,6 @@
 ---
 name: whenny
-description: Work with immutable TypeScript dates in Whenny. Format timestamps, convert time zones, and use React hooks. In the 2.0 preview, apply calendar rules to deadlines, schedules, billing, and labels.
+description: Work with immutable TypeScript dates in Whenny. Format timestamps, convert time zones, and use React hooks. In 2.0, apply calendar rules to deadlines, schedules, billing, and labels.
 triggers:
   - formatting dates
   - displaying timestamps
@@ -21,9 +21,9 @@ triggers:
 
 Whenny is a TypeScript date library in the spirit of Moment.js. Chain operations without mutating the original date. The core has no runtime dependencies.
 
-Check the project's imports and installed version with `npm ls whenny whenny-react`. The published release is **1.0.8**. Only use the **2.0 preview** APIs below if the project has the preview source. The published package does not export `whenny/server`.
+Check the project's imports and installed version with `npm ls whenny whenny-react`. Use `whenny/server` with Whenny 2.0 or later. In 1.x, stick to the existing date and formatting methods unless the project is upgrading.
 
-## Schedule a reminder with 1.0.8
+## Schedule a reminder
 
 Install the core with `npm install whenny`. Convert an instant to the viewer's time zone before displaying it.
 
@@ -43,7 +43,7 @@ event.md       // "Mar 16, 2027"
 - Use `createTransfer(instant, { timezone })` and `fromTransfer(payload)` to send the original zone alongside a UTC timestamp.
 - For an app-wide theme, import `slack` from `whenny/themes` and call `configure(slack)` from `whenny` once at startup.
 
-## Share calendar rules across a request (2.0 preview)
+## Share calendar rules across a request (2.0 and later)
 
 A ticket arrives one hour before closing. The office is closed the next day. Calculate a three-hour deadline and display it with the same calendar.
 

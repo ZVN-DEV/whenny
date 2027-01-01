@@ -2,7 +2,7 @@
 
 ## Overview
 
-Whenny is an immutable TypeScript date library in the spirit of Moment.js. The 2.0 preview adds business hours, billing cycles, scheduling and smart labels that share the same calendar. The published 1.0.8 package does not export `whenny/server`. See [the migration guide](packages/whenny/MIGRATION.md).
+Whenny is an immutable TypeScript date library in the spirit of Moment.js. Whenny 2.0 adds business hours, billing cycles, scheduling and smart labels that share the same calendar. The 1.x package does not export `whenny/server`. See [the migration guide](packages/whenny/MIGRATION.md).
 
 - **whenny** - Core library, zero production dependencies
 - **whenny-react** - React hooks for date formatting

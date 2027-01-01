@@ -7,7 +7,7 @@ import './globals.css'
 import './reading.css'
 
 const title = 'Whenny | Immutable TypeScript dates in the spirit of Moment.js'
-const description = 'Chain date calculations, format timestamps and work across time zones. Preview Whenny 2.0 for business hours, booking slots and billing cycles.'
+const description = 'Chain date calculations, format timestamps and work across time zones. Use Whenny 2.0 for business hours, booking slots and billing cycles.'
 const url = 'https://whenny.dev'
 
 export const metadata: Metadata = {

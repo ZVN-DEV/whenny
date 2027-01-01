@@ -17,7 +17,7 @@ export default function DemoPage() {
       <div className="max-w-5xl mx-auto">
         <div className="mb-12">
           <h1>Whenny examples</h1>
-          <p className="text-lg mt-4">Change a shop’s shipping days, try different labels for the same date or watch a countdown. For booking slots and query boundaries, <Link href="/server" className="underline">try the Whenny 2.0 server preview</Link>.</p>
+          <p className="text-lg mt-4">Change a shop’s shipping days, try different labels for the same date or watch a countdown. For booking slots and query boundaries, <Link href="/server" className="underline">try the Whenny 2.0 server tools</Link>.</p>
         </div>
         {mounted ? <Examples /> : <p role="status">Loading local time…</p>}
       </div>
@@ -386,7 +386,7 @@ configure({
       </Section>
 
       {/* Installation */}
-      <Section title="Use Whenny in your project" description="The commands below use the published 1.x packages. This page runs the 2.0 preview.">
+      <Section title="Use Whenny in your project" description="Use the npm packages for the full API, or copy individual TypeScript helpers.">
         <div className="demo-install">
           <div>
             <h3 className="font-semibold text-slate-900 mb-2">Core library and React hooks</h3>

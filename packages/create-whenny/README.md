@@ -18,9 +18,9 @@ By default, the CLI writes modules to `src/lib/whenny/`, a reference to `src/lib
 
 Run `npx create-whenny list` to see every module. Use `init` without flags to choose a directory and modules interactively. Both `init --full` and `add all` include hooks that need React.
 
-## Whenny 2.0 preview: set your own calendar
+## Set your own calendar
 
-The examples below use the upcoming CLI, not the published 1.0.8 templates. The templates cover a subset of Whenny. Request contexts, billing, and appointment slots belong to the 2.0 package’s `whenny/server` entry point.
+These examples use `create-whenny@2`. The templates cover a subset of Whenny. Request contexts, billing, and appointment slots belong to the 2.0 package’s `whenny/server` entry point.
 
 Suppose your warehouse ships Tuesday through Saturday and closes on New Year’s Day. Set the rules in `whenny.config.ts`:
 
@@ -59,11 +59,11 @@ Compare a module with the template bundled in the CLI you run:
 npx create-whenny diff calendar
 ```
 
-In the 2.0 preview, `update all` refreshes installed modules. It asks before replacing a file you changed or one without a saved checksum. Save your edits first. Update the core alongside dependent modules so their imports stay in sync.
+In 2.0, `update all` refreshes installed modules. It asks before replacing a file you changed or one without a saved checksum. Save your edits first. Update the core alongside dependent modules so their imports stay in sync.
 
 ## Run the local MCP server
 
-In the 2.0 preview, the CLI bundles its own date tools. You can use them without generating project files. Configure your MCP client to launch `npx create-whenny mcp` over standard input and output. The tools use the bundled library, not your edited templates or project calendar.
+The 2.0 CLI bundles its own date tools. You can use them without generating project files. Configure your MCP client to launch `npx create-whenny mcp` over standard input and output. The tools use the bundled library, not your edited templates or project calendar.
 
 ## License
 

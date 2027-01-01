@@ -1,6 +1,6 @@
 {
   "name": "whenny-react",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "React hooks for Whenny’s immutable TypeScript dates. Keep timestamps and countdowns current, share a time zone and set date picker rules.",
   "keywords": [
     "whenny",
@@ -60,7 +60,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "whenny": "^1.0.0"
+    "whenny": "^2.0.0"
   },
   "peerDependencies": {
     "react": ">=18.0.0",

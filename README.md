@@ -12,13 +12,13 @@
 
 A subscription starts on January 31. It renews on February 28, then March 31. A support clock pauses overnight. A booking page skips the same holidays as the team taking appointments. **Whenny 2.0** lets you put those rules in your dates and reuse them across the app.
 
-## Start with the published package
+## Install Whenny
 
 ```sh
 npm install whenny
 ```
 
-This example works with **1.0.8**, the current npm release. Each operation returns a new date, so setting a reminder leaves the meeting alone.
+Each operation returns a new date, so setting a reminder leaves the meeting alone.
 
 ```ts
 import { whenny } from 'whenny'
@@ -34,9 +34,9 @@ meeting.format('ddd [at] h:mm A')  // Tue at 3:00 PM
 
 Use `.xs` through `.xl` to fit the same date into a table or an invitation. Choose `.relative()` for elapsed time or `.smart({ for: viewerZone })` for a label that changes as a post gets older.
 
-## Preview Whenny 2.0
+## Whenny 2.0
 
-The following examples use the **preview source**, including `whenny/server`. Those APIs aren’t in npm 1.0.8. To try them from this checkout, run `npm ci` and `npm run build`, then run `npm run start -w whenny-example` and open the server examples at `/server`.
+Whenny 2.0 includes `whenny/server`. Try the [interactive server examples](https://whenny.dev/server) or follow along below with `npm install whenny@2`.
 
 ### Give a deadline and its label the same rules
 

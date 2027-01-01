@@ -4,13 +4,13 @@
 
 [Documentation](https://whenny.dev/docs) · [Examples](https://whenny.dev/demo) · [Repository](https://github.com/ZVN-DEV/whenny)
 
-## Start with the published package
+## Install Whenny
 
 ```sh
 npm install whenny
 ```
 
-Set a reminder without changing the meeting. This works with npm 1.0.8.
+Set a reminder without changing the meeting.
 
 ```ts
 import { whenny } from 'whenny'
@@ -40,9 +40,9 @@ duration(3661).compact()       // 1h 1m 1s
 
 To change the defaults for your app, import `configure` from `whenny` and a preset such as `slack` from `whenny/themes`. Call `configure(slack)` at startup. Other presets include `casual`, `formal`, `twitter`, `discord`, `github`, `minimal` and `technical`.
 
-## Preview Whenny 2.0
+## Calendar rules in Whenny 2.0
 
-The examples below use the preview source. The 1.x package doesn’t include `whenny/server` or scoped calendars. Read the [migration guide](MIGRATION.md) if you already use Whenny.
+Whenny 2.0 includes `whenny/server` and scoped calendars. If you’re moving from 1.x, read the [migration guide](MIGRATION.md) before upgrading.
 
 ### Share one clock across a request
 

@@ -1,6 +1,6 @@
 # Moving from Whenny 1.x to 2.0
 
-This guide covers the 2.0 preview. If you use the published 1.0.8 package, you can already pass explicit time zones and offsets. The new `whenny/server` entry point requires the preview source.
+You can pass explicit time zones and offsets before upgrading. Install `whenny@2` to use the new `whenny/server` entry point.
 
 Check your installed versions with `npm ls whenny whenny-react`. Plan to upgrade both packages together if you use the React hooks. Whenny 2.0 targets Node.js 18 or later.
 

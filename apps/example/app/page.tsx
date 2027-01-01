@@ -19,9 +19,9 @@ export default function HomePage() {
           <h1>Dates that think<br />like your app.</h1>
           <p>Whenny brings Moment.js-style chaining to immutable TypeScript dates. In 2.0, one calendar drives bookings, billing, and deadlines.</p>
           <div className="start">
-            <Link href="#preview" data-lf="cta.preview">Preview 2.0 <ArrowRight size={19} aria-hidden="true" /></Link>
-            <CopyButton text="npm i whenny@1" className="install-command">
-              <code>npm i whenny@1</code>
+            <Link href="#examples" data-lf="cta.examples">Try 2.0 <ArrowRight size={19} aria-hidden="true" /></Link>
+            <CopyButton text="npm i whenny" className="install-command">
+              <code>npm i whenny</code>
             </CopyButton>
           </div>
         </div>
@@ -38,7 +38,7 @@ export default function HomePage() {
 
       <section className="lesson install">
         <h2>Use Whenny today.</h2>
-        <p>The npm package has no runtime dependencies. Add <code>whenny-react</code> for live timestamps or copy editable modules with <code>create-whenny</code>. The 2.0 server tools are still in preview.</p>
+        <p>The npm package has no runtime dependencies. Add <code>whenny-react</code> for live timestamps or copy editable modules with <code>create-whenny</code>.</p>
         <div className="install-links">
           <Link href="/docs" data-lf="cta.docs">Installation guide <ArrowUpRight aria-hidden="true" /></Link>
           <Link href="/demo" data-lf="cta.demo">See all examples <ArrowUpRight aria-hidden="true" /></Link>

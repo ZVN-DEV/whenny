@@ -80,7 +80,7 @@ export function CalendarStories() {
   const story = stories[current]
   const source = (story.extra ?? '') + setup + '\n\n' + story.code
   return (
-    <section id="preview" className="stories" aria-label="Whenny 2.0 preview">
+    <section id="examples" className="stories" aria-label="Whenny 2.0 examples">
       <div className="story-choices" role="group" aria-label="Choose an example">
         {stories.map(({ name }, index) => (
           <button key={name} aria-pressed={index === current} onClick={() => choose(index)}>{name}</button>
@@ -94,7 +94,7 @@ export function CalendarStories() {
         </div>
         <div className="story-source">
           <div className="source-caption">
-            <span>Whenny 2.0 preview (not on npm yet)</span>
+            <span>whenny/server · 2.0</span>
             <CopyButton text={source} />
           </div>
           <pre tabIndex={0}><code>{source.split(/('[^'\n]*'|\b(?:const|import|from)\b)/).map((part, i) =>

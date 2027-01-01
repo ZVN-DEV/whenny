@@ -2,7 +2,7 @@
 
 ## Dates that think like your app
 
-Whenny is an immutable TypeScript date library in the spirit of Moment.js. In the 2.0 preview, the same calendar can decide when support owes a reply, which appointments a customer can book and how a deadline reads in their time zone.
+Whenny is an immutable TypeScript date library in the spirit of Moment.js. In 2.0, the same calendar can decide when support owes a reply, which appointments a customer can book and how a deadline reads in their time zone.
 
 Start with the [current overview](README.md), [server examples](packages/whenny/SERVER.md) and [2.0 migration guide](packages/whenny/MIGRATION.md). The original design proposal below records early ideas for editable templates. Its API sketches are historical, not the current reference.
 

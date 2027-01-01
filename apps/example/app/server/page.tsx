@@ -6,7 +6,7 @@ import './server.css'
 
 export const metadata = pageMetadata(
   '/server',
-  'Server tools in the Whenny 2.0 preview',
+  'Server tools in Whenny 2.0',
   'Choose a time zone and see how Whenny calculates a local day, a support deadline, an open appointment and the next time a label needs to change.',
 )
 
@@ -59,7 +59,7 @@ const { gte, lt } = w.today().range().prisma()
       <div className="max-w-3xl mx-auto px-6 py-12">
         <section className="day-query">
           <h1>How long is a day?</h1>
-          <p>Try the Whenny 2.0 preview. Pick a date and time zone to see which orders belong in that day’s report.</p>
+          <p>Pick a date and time zone to see which orders belong in that day’s report.</p>
           <form action="/server" method="get">
             <label>Sample date
               <select name="day" defaultValue={day}>
@@ -81,7 +81,7 @@ const { gte, lt } = w.today().range().prisma()
             <div><dt>From, inclusive</dt><dd>{gte.toISOString()}</dd></div>
             <div><dt>Until, exclusive</dt><dd>{lt.toISOString()}</dd></div>
           </dl>
-          <CodeExample title="Query a local day with the 2.0 preview">{snippet}</CodeExample>
+          <CodeExample title="Query a local day with whenny/server">{snippet}</CodeExample>
 
           <h2>Set a deadline in working hours</h2>
           <p>A ticket arrives at {ticket.clock} in {city}. Support has three working hours to reply. The team works weekdays from 9 to 5. The next appointment and monthly cutoff follow the same schedule.</p>
