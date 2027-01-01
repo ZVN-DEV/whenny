@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { whenny } from 'whenny'
 import { DatePlayground } from '../components/date-playground'
 import { CopyButton } from '../components/copy'
 
-type Section = 'installation' | 'upgrading' | 'quickstart' | 'core' | 'formatting' | 'relative' | 'smart' | 'compare' | 'duration' | 'timezone' | 'calendar' | 'natural' | 'react' | 'config' | 'cli'
+type Section = 'installation' | 'upgrading' | 'quickstart' | 'core' | 'formatting' | 'relative' | 'smart' | 'compare' | 'duration' | 'timezone' | 'calendar' | 'natural' | 'server' | 'react' | 'config' | 'cli'
 
 // Simple copyable code block - no syntax highlighting
 function CodeBlock({ children, title }: { children: string; title?: string }) {
@@ -40,6 +41,7 @@ const navItems: { section: Section; label: string }[] = [
   { section: 'timezone', label: 'Timezones' },
   { section: 'calendar', label: 'Calendar' },
   { section: 'natural', label: 'Natural' },
+  { section: 'server', label: 'Server' },
   { section: 'react', label: 'React' },
   { section: 'config', label: 'Config' },
   { section: 'cli', label: 'CLI' },
@@ -89,6 +91,7 @@ export default function DocsPage() {
                 <NavItem section="natural" active={activeSection} onClick={setActiveSection}>Natural Language</NavItem>
               </NavSection>
               <NavSection title="Integrations">
+                <NavItem section="server" active={activeSection} onClick={setActiveSection}>Server</NavItem>
                 <NavItem section="react" active={activeSection} onClick={setActiveSection}>React Hooks</NavItem>
               </NavSection>
               <NavSection title="Configuration">
@@ -112,6 +115,7 @@ export default function DocsPage() {
             {activeSection === 'timezone' && <TimezoneSection />}
             {activeSection === 'calendar' && <CalendarSection />}
             {activeSection === 'natural' && <NaturalSection />}
+            {activeSection === 'server' && <ServerSection />}
             {activeSection === 'react' && <ReactSection />}
             {activeSection === 'config' && <ConfigSection />}
             {activeSection === 'cli' && <CLISection />}
@@ -281,6 +285,9 @@ function UpgradingSection() {
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">npm package users</h2>
       <CodeBlock>{`npm install whenny@latest whenny-react@latest`}</CodeBlock>
       <p className="text-slate-600 mb-6">This installs the latest versions published to npm. Check your installed versions with <code>npm ls whenny whenny-react</code>.</p>
+
+      <h2>Server rendering in the next release</h2>
+      <p>When the viewer’s time zone is missing, <code>whenny(date).smart()</code> will use the server fallback, ISO by default. Pass <code>{'{ for: viewerZone }'}</code> or set the zone once with <code>whenny.context()</code>.</p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">shadcn-style users</h2>
       <p className="text-slate-600 mb-4">Since you own the code, updating is a bit more involved. The CLI helps you manage it.</p>
@@ -716,6 +723,64 @@ d.seconds       // 1
 d.totalSeconds  // 3661
 d.totalMinutes  // 61
 d.totalHours    // 1`}</CodeBlock>
+    </DocSection>
+  )
+}
+
+function ServerSection() {
+  const sample = {
+    timezone: 'America/New_York',
+    now: '2026-03-06T16:00',
+    holidays: ['2026-03-09'],
+  }
+  const w = whenny.context(sample)
+  const ticket = w.now()
+  const deadline = ticket.addBusinessHours(3)
+  const signup = w.utc('2027-01-31')
+  return (
+    <DocSection title="Server">
+      <p>Next release preview. A support ticket arrives an hour before closing on Friday. Monday is a holiday. When is a three-hour reply due?</p>
+      <CodeBlock>{`import { context } from 'whenny/server'
+
+const w = context({
+  timezone: '${sample.timezone}',
+  now: '${sample.now}',
+  holidays: ['${sample.holidays[0]}'],
+  hours: {
+    open: '09:00', close: '17:00',
+  },
+})
+const ticket = w.now()
+ticket.addBusinessHours(3).log
+// ${deadline.log}`}</CodeBlock>
+      <p>Reply by {deadline.clock} on {deadline.format('dddd, MMM D')}. Omit <code>now</code> to capture the time once per request. The clock stays put across awaits.</p>
+      <h2>Query a local day</h2>
+      <p>Include the first midnight and exclude the next. <Link className="underline" href="/server">Try the same date in different time zones.</Link></p>
+      <CodeBlock>{`const day = w.today().range()
+const where = { createdAt: day.prisma() }
+const [start, end] = day.params()
+// WHERE created_at >= $1 AND created_at < $2`}</CodeBlock>
+      <h2>Offer the next free appointments</h2>
+      <p>Reserve the first 20 minutes. The remaining slots follow the original half-hour grid and skip closed hours.</p>
+      <CodeBlock>{`const span = ticket.until(ticket.add(4, 'days'))
+const busy = [ticket.until(ticket.add(20, 'minutes'))]
+w.slots(span, 30, { busy, limit: 3 })`}</CodeBlock>
+      <h2>Calculate recurring dates</h2>
+      <p>Hand the resulting dates to your job runner. Whenny never starts a timer.</p>
+      <CodeBlock>{`w.every('second Tuesday').at('9am').next()
+w.every('last business day').at('5pm').next(12)`}</CodeBlock>
+      <h2>Keep the original billing date</h2>
+      <p>Use the signup date each time so a short February doesn’t permanently move the renewal.</p>
+      <CodeBlock>{`const signup = w.utc('${signup.sortable}')
+const feb = signup.nextBillingDate()
+signup.nextBillingDate({ asOf: feb }).sortable // ${signup.nextBillingDate({ asOf: signup.nextBillingDate() }).sortable}
+signup.prorate(9900, '2027-02-14') // ${signup.prorate(9900, '2027-02-14')} used, in cents`}</CodeBlock>
+      <h2>Refresh a feed once</h2>
+      <p>Each label has its own refresh time. Use the earliest one for the whole list.</p>
+      <CodeBlock>{`const posted = ticket.subtract(318, 'seconds')
+posted.smartPayload()
+const feed = w.smartFeed([posted, ticket])
+feed.refreshAt // ${w.smartFeed([ticket.subtract(318, 'seconds'), ticket]).refreshAt}`}</CodeBlock>
     </DocSection>
   )
 }

@@ -24,7 +24,7 @@
   color: var(--ink);
 }
 .inner .copy-code { padding: 16px; }
-.copy-code [role=status] { top: 12px; bottom: auto; right: 90%; background: var(--field); padding: 4px; }
+.copy-code [role=status]:not(:empty) { top: 12px; bottom: auto; right: 90%; background: var(--field); padding: 4px; }
 .doc-command { padding: 16px; font-size: 14px; text-align: left; justify-content: space-between; width: 100%; }
 .inner .doc-command:hover { color: var(--accent-ink); }
 
@@ -107,6 +107,8 @@
   .module { gap: 3px; grid-template-columns: 1fr; }
   .module p { padding-left: 24px; }
   .doc-command { font-size: 13px; }
+  .inner .doc-code code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+  .docs .doc-code pre { padding-right: 0; }
   .flow-step { grid-template-columns: 1fr; gap: 7px; }
   .inner .specimen { margin: 32px auto; }
   .example-row { grid-template-columns: 1fr; gap: 7px; }

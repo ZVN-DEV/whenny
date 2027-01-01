@@ -64,7 +64,7 @@ export default function HomePage() {
             )
           })}
         </div>
-        <Link href="/server">Send a date with its time zone <ArrowUpRight /></Link>
+        <Link href="/server">Query a day when the clocks change <ArrowUpRight /></Link>
       </section>
 
       <section className="lesson sizes">

@@ -1,0 +1,44 @@
+.day-query { border-bottom: 1px solid var(--rule); padding-bottom: 36px; }
+.day-query > p { margin: 14px 0 20px; font-size: 18px; max-width: 58ch; }
+.day-query form { display: flex; gap: 26px; align-items: end; margin: 40px 0 56px; }
+.day-query label { flex: 1; font-size: 14px; font-weight: 550; }
+.day-query select {
+  display: block;
+  width: 100%;
+  background: transparent;
+  padding-block: 9px;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -.02em;
+  color: var(--accent-ink);
+  border-bottom: 1px solid;
+}
+.day-query button[type=submit] {
+  background: var(--ink);
+  color: var(--field);
+  min-height: 46px;
+  padding-inline: 24px;
+  font-weight: 550;
+}
+.day-query .day-length {
+  font: 515 clamp(54px, 8vw, 108px)/1 var(--display);
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+.day-query dl { margin: 28px 0; }
+.day-query dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px 24px;
+  flex-wrap: wrap;
+  padding-block: 14px;
+  border-top: 1px solid var(--rule);
+}
+.day-query dd { font: 500 16px/1.4 var(--mono); letter-spacing: -.025em; }
+@media (max-width: 640px) {
+  .day-query form { flex-direction: column; align-items: stretch; gap: 16px; margin: 28px 0 36px; }
+  .day-query > p { font-size: 16px; }
+  .day-query dd { font-size: 14px; }
+  .day-query dl div { flex-direction: column; }
+}

@@ -1,11 +1,51 @@
-import { whenny, createTransfer, fromTransfer } from 'whenny'
+import { whenny, createTransfer, fromTransfer, duration } from 'whenny'
+import { context } from 'whenny/server'
+import { CopyButton } from '../components/copy'
+import './server.css'
+
+export const metadata = {
+  title: 'Server-side dates, queries and scheduling',
+  description: 'Run the same day through different time zones. See UTC query boundaries, working hours, recurrence and refresh times.',
+  alternates: { canonical: '/server' },
+}
+
 export const dynamic = 'force-dynamic'
 
-// This page demonstrates how timestamps travel between browser and server
-// Key concept: UTC is the universal truth. Timezone context tells you how to display it.
+const zones = [
+  ['America/New_York', 'New York'],
+  ['Europe/London', 'London'],
+  ['Asia/Tokyo', 'Tokyo'],
+  ['Asia/Kathmandu', 'Kathmandu'],
+  ['Australia/Lord_Howe', 'Lord Howe Island'],
+]
+const samples = ['2026-03-08', '2026-11-01', '2026-03-06', '2026-10-04', '2027-01-31']
+type Params = Record<string, string | string[] | undefined>
 
-export default async function ServerPage() {
-  // Server's current time (in UTC - the universal truth)
+export default function ServerPage({ searchParams }: { searchParams: Params }) {
+  const [timezone, city] = zones.find(([zone]) => zone === searchParams.zone) ?? zones[0]
+  const day = samples.find(value => value === searchParams.day) ?? samples[0]
+  const now = day + 'T16:00'
+  const w = context({ timezone, now })
+  const window = w.today().range()
+  const { gte, lt } = window.prisma()
+  const startOffset = w(gte).offsetString
+  const endOffset = w(lt).offsetString
+  const ticket = w.now()
+  const deadline = ticket.addBusinessHours(3)
+  const label = ticket.subtract(318, 'seconds').smartPayload()
+  const firstSlot = w.slots(ticket.until(ticket.add(7, 'days')), 30, { limit: 1 })[0]
+  const cutoff = w.every('last business day of month').at('5pm').next()
+  const snippet = `import { context } from 'whenny/server'
+
+const w = context({
+  timezone: '${timezone}',
+  now: '${now}', // sample request
+})
+
+const { gte, lt } = w.today().range().prisma()
+// WHERE created_at >= $1 AND created_at < $2
+// Parameters: [gte, lt]`
+
   const serverNow = new Date()
 
   // Simulate receiving different timestamps from browsers around the world
@@ -46,16 +86,53 @@ export default async function ServerPage() {
   return (
     <main className="inner server min-h-screen">
       <div className="max-w-3xl mx-auto px-6 py-12">
-        {/* Intro */}
-        <div className="mb-12">
-          <h1 className="text-2xl font-semibold text-slate-900 mb-3">
-            Server-Side Timestamps
-          </h1>
-          <p className="text-slate-600">
-            A timestamp tells you when. A time zone tells you what someone saw on their clock.
-          </p>
-        </div>
+        <section className="day-query">
+          <h1>How long is a day?</h1>
+          <p>Pick a local date and time zone. Whenny calculates the UTC window your database needs for that day.</p>
+          <form action="/server" method="get">
+            <label>Sample date
+              <select name="day" defaultValue={day}>
+                {samples.map(sample => <option key={sample} value={sample}>{whenny.utc(sample).md}</option>)}
+              </select>
+            </label>
+            <label>Time zone
+              <select name="zone" defaultValue={timezone}>
+                {zones.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+              </select>
+            </label>
+            <button type="submit">Calculate</button>
+          </form>
+          <p className="day-length">{duration(window.durationMs / 1000).long()}</p>
+          <p>{w.today().md} in {city}. {startOffset === endOffset
+            ? `Both midnights fall at UTC${startOffset}.`
+            : `The clocks shift from UTC${startOffset} to UTC${endOffset} between local midnights.`}</p>
+          <dl>
+            <div><dt>From, inclusive</dt><dd>{gte.toISOString()}</dd></div>
+            <div><dt>Until, exclusive</dt><dd>{lt.toISOString()}</dd></div>
+          </dl>
+          <CodeExample title="Next release: query a local day">{snippet}</CodeExample>
 
+          <h2>When is a reply due?</h2>
+          <p>A sample ticket arrives at {ticket.clock} in {city}. Support works Monday through Friday, 9 to 5. The three-hour clock stops when the office closes.</p>
+          <dl>
+            <div><dt>Reply by</dt><dd>{deadline.datetime()}</dd></div>
+            <div><dt>First 30-minute appointment</dt><dd>{w(firstSlot.start).datetime()}</dd></div>
+            <div><dt>Last working day at 5pm</dt><dd>{w(cutoff).datetime()}</dd></div>
+          </dl>
+          <CodeExample title="Using the same request clock">{`const ticket = w.now()
+ticket.addBusinessHours(3)
+w.slots(ticket.until(ticket.add(7, 'days')), 30, { limit: 1 })
+w.every('last business day of month').at('5pm').next()`}</CodeExample>
+
+          <h2>When should the label change?</h2>
+          <p>A comment posted {duration(318).long()} before this request reads “{label.display}”.{' '}
+            {label.refreshIn !== null && `Refresh it in ${duration(label.refreshIn).long()}.`}</p>
+          <CodeExample title="w.now().subtract(318, 'seconds').smartPayload()">
+            {JSON.stringify(label, null, 2)}
+          </CodeExample>
+        </section>
+
+        <h2 className="mb-4">Send an instant with its time zone</h2>
         {/* The Universal Truth */}
         <div className="mb-12">
           <div className="server-time">
@@ -208,10 +285,11 @@ whenny(event.datetime).inZone('Europe/London').format('{time}')
 function CodeExample({ title, children }: { title: string; children: string }) {
   return (
     <div className="doc-code">
-      <div className="px-4 py-2 border-b border-slate-200">
-        <span className="text-xs font-medium text-slate-400">{title}</span>
+      <div className="pl-4 flex justify-between items-center border-b border-slate-200">
+        <span className="text-sm font-medium">{title}</span>
+        <CopyButton className="copy-code" text={children} />
       </div>
-      <pre className="p-4 overflow-x-auto text-sm leading-relaxed">
+      <pre tabIndex={0} className="p-4 overflow-x-auto text-sm leading-relaxed">
         <code className="whitespace-pre font-mono">{children}</code>
       </pre>
     </div>
