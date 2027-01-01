@@ -1,8 +1,9 @@
 # Whenny site assets
 
-The wordmark, favicon and 1200 by 630 share image are original Whenny work
+The Ligature mark, favicon and 1200 by 630 share image are original Whenny work
 under the [repository MIT license](../../LICENSE). Interface icons are
-provided by the existing lucide-react package (ISC).
+provided by the existing lucide-react package (ISC). The Whenny wordmark
+uses Instrument Sans at weight 610.
 
 The two original coastal prints, [landscape](public/whenny-bay.webp) and
 [portrait](public/whenny-bay-tall.webp), were generated for Whenny with OpenAI

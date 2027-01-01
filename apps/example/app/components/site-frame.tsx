@@ -13,10 +13,9 @@ const links = [
 function Brand() {
   return (
     <Link href="/" className="brand">
-      <svg viewBox="0 0 40 36" aria-hidden="true" fill="currentColor">
-        <path d="M1 22a19 19 0 0 1 38 0Z" fill="var(--sun)" />
-        <path d="M1 25h38l-2 3H3zm5 6h28l-4 3H10z" />
-        <path d="M20 22 11.7 13.7l2-2L20 18l10-10 1.6 1.6Z" />
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor"
+        strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 11v11c0 14 17 12 17-1v-5C20 7 13 9 14 18c2 15 18 21 22-4" />
       </svg>
       Whenny
     </Link>

@@ -19,7 +19,6 @@
   --ink: #121f34;
   --muted-ink: #46546a;
   --accent-ink: #b23214;
-  --sun: #f54818;
   --field: #fff9ef;
   --rule: #16263d38;
   --wash: #eee9df;
@@ -51,13 +50,11 @@ body :is(code, pre) { font-family: var(--mono); }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font: 745 33px/1 var(--display);
-  font-variation-settings: "wdth" 96;
-  letter-spacing: -.061em;
-  padding-top: .14em;
+  gap: .2em;
+  font: 610 33px/1 var(--text);
+  letter-spacing: -.055em;
 }
-.brand svg { width: 37px; margin-top: -.18em; }
+.brand svg { width: 1.1em; height: 1.1em; flex: none; }
 .site-row nav, .github-link { display: flex; align-items: center; }
 .site-row nav { gap: clamp(24px, 3vw, 54px); font-weight: 520; letter-spacing: -.025em; font-size: 17px; }
 .site-row nav a { padding-block: 10px; }
@@ -65,7 +62,6 @@ body :is(code, pre) { font-family: var(--mono); }
 .github-link { gap: 4px; }
 .site-foot { color: var(--field); background: var(--ink); padding: 30px var(--gutter); }
 .site-foot :focus-visible { outline-color: var(--field); }
-.site-foot .brand svg { fill: var(--field); }
 .site-foot .site-row { padding: 0; }
 .copy-action {
   position: relative;
@@ -90,8 +86,7 @@ body :is(code, pre) { font-family: var(--mono); }
 }
 @media (max-width: 760px) {
   :root { --header-size: 76px; }
-  .brand { font-size: 23px; gap: 6px; }
-  .brand svg { width: 26px; }
+  .brand { font-size: 23px; }
   .site-row nav { font-size: 14px; gap: clamp(10px, 3.6vw, 22px); }
   .github-link { gap: 1px; }
   .github-link svg { width: 13px; }
