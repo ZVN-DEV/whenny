@@ -10,6 +10,19 @@ An immutable TypeScript date library in the spirit of Moment.js. No runtime depe
 npm install whenny
 ```
 
+## On the server
+
+```ts
+import { context } from 'whenny/server'
+
+const w = context({ timezone: 'America/New_York', now: '2026-03-06T16:00' })
+w.now().addBusinessHours(3).log      // 2026-03-09 11:00:00
+w('2026-03-08').range().durationMs  // 82800000 (23 hours)
+w.now().subtract(318, 'seconds').smartPayload().refreshIn // 42
+```
+
+Omit `now` to snapshot the request time. On the server, `.smart()` without a viewer zone now respects the configured fallback (ISO by default). Use a context or pass `{ for: timezone }`. The [server guide](SERVER.md) covers queries, business hours, booking slots, schedules, billing and label refreshes.
+
 ## Give each shop its own calendar
 
 ```ts

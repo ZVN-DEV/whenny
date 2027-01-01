@@ -20,7 +20,7 @@ describe('scoped date rules', () => {
     options.smart.buckets[0].show = '[changed]'
     const date = shop(new Date(2026, 1, 2, 12))
     expect(date.nextBusinessDay().format('dddd')).toBe('Friday')
-    expect(date.smart({ from: date })).toBe('posted')
+    expect(date.smart({ from: date, for: 'UTC' })).toBe('posted')
   })
 
   it('checks the viewer’s calendar before falling back to elapsed time', () => {

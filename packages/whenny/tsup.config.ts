@@ -6,6 +6,7 @@ export default defineConfig({
     'config/index': 'src/config/index.ts',
     'themes/index': 'src/themes/index.ts',
     'natural/index': 'src/natural/index.ts',
+    'server/index': 'src/server/index.ts',
   },
   format: ['cjs', 'esm'],
   dts: true,

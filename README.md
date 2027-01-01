@@ -18,6 +18,27 @@ npm install whenny
 
 The [core guide](packages/whenny/README.md) covers the current source tree. Check your installed version before using unreleased APIs. React hooks and [editable CLI templates](packages/create-whenny/README.md) are optional.
 
+## Server requests
+
+Use one clock and calendar for a whole request. A ticket arrives an hour before closing on Friday. Monday is a holiday, so the remaining two hours carry over to Tuesday.
+
+```ts
+import { context } from 'whenny/server'
+
+const w = context({
+  timezone: 'America/New_York',
+  now: '2026-03-06T16:00', // omit to capture the request time
+  hours: { open: '09:00', close: '17:00' },
+  holidays: ['2026-03-09'],
+})
+
+w.now().addBusinessHours(3).log                // 2026-03-10 11:00:00
+w.today().range().prisma()                     // { gte: Date, lt: Date }
+w.every('last business day').at('5pm').next() // Date
+```
+
+The [server guide](packages/whenny/SERVER.md) covers database filters, available appointments, recurring jobs, billing cycles and when to refresh a feed.
+
 ## Calendars and deadlines
 
 ```ts
@@ -58,7 +79,7 @@ Compare with date-fns: `format(date, "EEEE, MMMM do, yyyy")` vs `whenny(date).xl
 
 ```typescript
 // Automatically picks the best representation based on distance from now
-whenny(date).smart()
+whenny(date).smart({ for: 'America/New_York' })
 // → "just now"           (< 1 min)
 // → "5 minutes ago"      (< 1 hour)
 // → "Yesterday at 3:45 PM"

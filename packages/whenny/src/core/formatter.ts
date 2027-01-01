@@ -38,15 +38,12 @@
 
 import type { WhennyConfig, Timezone } from '../types'
 import { getConfig } from '../config'
+import { getLocale } from '../i18n'
 import { WhennyError } from '../errors'
 import { clearZoneCache, getZonedParts } from './zoned'
 import {
   clearLocalZoneCache,
   getLocalTimezone,
-  MONTHS_SHORT,
-  MONTHS_FULL,
-  WEEKDAYS_SHORT,
-  WEEKDAYS_FULL,
   padZero,
   formatOrdinal,
   getTimezoneAbbreviation,
@@ -65,7 +62,7 @@ export function clearFormatterCache(): void {
 /**
  * Pattern handlers map
  */
-type PatternHandler = (parts: DateParts, date: Date, timezone?: Timezone) => string
+type PatternHandler = (parts: DateParts, date: Date, config: WhennyConfig, timezone?: Timezone) => string
 
 const patternHandlers: Record<string, PatternHandler> = {
   // Year
@@ -77,17 +74,17 @@ const patternHandlers: Record<string, PatternHandler> = {
   YY: (parts) => padZero(parts.year, 2).slice(-2),
 
   // Month
-  MMMM: (parts) => MONTHS_FULL[parts.month - 1],
-  MMM: (parts) => MONTHS_SHORT[parts.month - 1],
+  MMMM: (parts, _date, config) => getLocale(config.locale).monthsFull[parts.month - 1],
+  MMM: (parts, _date, config) => getLocale(config.locale).monthsShort[parts.month - 1],
   MM: (parts) => padZero(parts.month),
   M: (parts) => parts.month.toString(),
 
   // Weekday
-  dddd: (parts) => WEEKDAYS_FULL[parts.weekday],
-  ddd: (parts) => WEEKDAYS_SHORT[parts.weekday],
+  dddd: (parts, _date, config) => getLocale(config.locale).weekdaysFull[parts.weekday],
+  ddd: (parts, _date, config) => getLocale(config.locale).weekdaysShort[parts.weekday],
 
   // Day
-  Do: (parts) => formatOrdinal(parts.day),
+  Do: (parts, _date, config) => config.locale.startsWith('en') ? formatOrdinal(parts.day) : String(parts.day),
   DD: (parts) => padZero(parts.day),
   D: (parts) => parts.day.toString(),
 
@@ -115,11 +112,11 @@ const patternHandlers: Record<string, PatternHandler> = {
   a: (parts) => (parts.hour < 12 ? 'am' : 'pm'),
 
   // Timezone
-  ZZ: (_parts, date, timezone) => {
+  ZZ: (_parts, date, _config, timezone) => {
     const tz = timezone ?? getLocalTimezone()
     return formatTimezoneOffset(getTimezoneOffset(date, tz))
   },
-  Z: (_parts, date, timezone) => {
+  Z: (_parts, date, _config, timezone) => {
     const tz = timezone ?? getLocalTimezone()
     return getTimezoneAbbreviation(date, tz)
   },
@@ -127,7 +124,7 @@ const patternHandlers: Record<string, PatternHandler> = {
 
 // Tokenize once per pattern, never once per date. Templates store only
 // instructions, so the same pattern can serve different zones and configs.
-type Instruction = string | LegacyHandler
+type Instruction = string | PatternHandler
 const templates = new Map<string, Instruction[]>()
 const tokens = /\[([^\]]*)\]|\{(\w+)\}|YYYY|MMMM|dddd|SSS|MMM|ddd|YY|MM|DD|Do|HH|hh|mm|ss|ZZ|Qo|[QXxMDHhmsAaZ]/g
 
@@ -144,8 +141,7 @@ function compile(template: string): Instruction[] {
       steps.push(Object.prototype.hasOwnProperty.call(legacyTokenHandlers, legacy)
         ? legacyTokenHandlers[legacy] : token)
     } else {
-      const handler = patternHandlers[token]
-      steps.push((parts, date, _config, zone) => handler(parts, date, zone))
+      steps.push(patternHandlers[token])
     }
     index = match.index! + token.length
   }
@@ -194,23 +190,16 @@ export function renderFormat(
 /**
  * Legacy token handlers for backward compatibility with {token} syntax
  */
-type LegacyHandler = (
-  parts: DateParts,
-  date: Date,
-  config: WhennyConfig,
-  timezone?: Timezone
-) => string
-
-const legacyTokenHandlers: Record<string, LegacyHandler> = {
+const legacyTokenHandlers: Record<string, PatternHandler> = {
   year: (parts) => parts.year.toString(),
   yearShort: (parts) => parts.year.toString().slice(-2),
   month: (parts) => padZero(parts.month),
-  monthShort: (parts) => MONTHS_SHORT[parts.month - 1],
-  monthFull: (parts) => MONTHS_FULL[parts.month - 1],
+  monthShort: (parts, _date, config) => getLocale(config.locale).monthsShort[parts.month - 1],
+  monthFull: (parts, _date, config) => getLocale(config.locale).monthsFull[parts.month - 1],
   day: (parts) => padZero(parts.day),
-  dayOrdinal: (parts) => formatOrdinal(parts.day),
-  weekday: (parts) => WEEKDAYS_FULL[parts.weekday],
-  weekdayShort: (parts) => WEEKDAYS_SHORT[parts.weekday],
+  dayOrdinal: (parts, _date, config) => config.locale.startsWith('en') ? formatOrdinal(parts.day) : String(parts.day),
+  weekday: (parts, _date, config) => getLocale(config.locale).weekdaysFull[parts.weekday],
+  weekdayShort: (parts, _date, config) => getLocale(config.locale).weekdaysShort[parts.weekday],
   hour: (parts, _date, config) => {
     if (config.formats.hour12) {
       return (parts.hour % 12 || 12).toString()

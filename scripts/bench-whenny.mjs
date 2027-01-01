@@ -15,9 +15,23 @@ const cases = [
   ['same instance log', 10000, () => fixed.log],
   ['offset', 3000, t => offset(zone, t)],
   ['day bounds', 1500, t => dayBounds({date: t, for: zone}).start.valueOf()],
-  ['smart recent', 5000, () => whenny(now - 300000).smart({ from: now })],
+  ['smart recent', 5000, () => whenny(now - 300000).smart({ from: now, for: zone })],
   ['+1000 business days', 160, t => calendar.addBusinessDays(t, 1000).getTime()],
 ]
+if (typeof whenny.context === 'function') {
+  const w = whenny.context({ timezone: zone, now })
+  const signup = w(dates[0])
+  const feed = dates.slice(0, 20).map((_, i) => now - i * 107000)
+  const renewals = w.every('last business day of month').at('17:00')
+  cases.push(
+    ['request context', 1000, t => whenny.context({ timezone: zone, now: t }).now().valueOf()],
+    ['day query', 500, t => w(t).range().prisma().lt.getTime()],
+    ['3h SLA', 500, t => w(t).addBusinessHours(3).valueOf()],
+    ['20 smart labels', 300, () => w.smartFeed(feed).maxAge],
+    ['12 monthly cutoffs', 100, () => renewals.next(12)[11].getTime()],
+    ['billing (10y later)', 500, () => signup.nextBillingDate({ asOf: '2036-01-06T12:00Z' }).valueOf()],
+  )
+}
 console.log(process.version, Intl.DateTimeFormat().resolvedOptions().timeZone, 'median ns/op, 7 samples')
 for (const [name, n, fn] of cases) {
   let checksum = 0

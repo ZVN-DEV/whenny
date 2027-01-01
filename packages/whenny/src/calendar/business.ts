@@ -67,7 +67,7 @@ function closeSkippedDate(first: number, last: number, zone: string, schedule: R
 
 // Only holidays on working days affect a count. Use civil days, not elapsed
 // hours, so a 23- or 25-hour day doesn't change the answer.
-function workSchedule({ calendar }: WhennyConfig) {
+export function workSchedule({ calendar }: WhennyConfig) {
   const { businessDays, holidays = [] } = calendar
   if (!Array.isArray(businessDays) || !businessDays.length) {
     throw new WhennyError('INVALID_CONFIG', 'businessDays must contain one or more valid weekday names')

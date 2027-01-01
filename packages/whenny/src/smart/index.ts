@@ -20,6 +20,7 @@ import {
 import { format } from '../core/formatter'
 import { isBusinessDate } from '../calendar/business'
 import { relative } from '../relative'
+import { nextRefresh } from './payload'
 
 export interface SmartOptions {
   /** Timezone to format for (required on server) */
@@ -125,10 +126,44 @@ function findBucket(
  * ```
  */
 export function smart(date: DateInput, options: SmartOptions = {}): string {
+  const from = options.from !== undefined ? parseDate(options.from) : new Date()
+  return renderSmart(parseDate(date), from, options.config ?? getConfig(), options.for)
+}
+
+export interface SmartPayload {
+  display: string
+  iso: string
+  /** Seconds to the next evaluation, rounded up. Null for static labels. */
+  refreshIn: number | null
+  /** UTC instant for clients that can schedule with millisecond precision. */
+  refreshAt: string | null
+}
+
+/** A timer-free API response. Custom predicates and renderers are rechecked after one second. */
+export function smartPayload(date: DateInput, options: SmartOptions = {}): SmartPayload {
+  const target = parseDate(date)
+  const from = options.from !== undefined ? parseDate(options.from) : new Date()
   const config = options.config ?? getConfig()
-  const targetDate = parseDate(date)
-  const referenceDate = options.from !== undefined ? parseDate(options.from) : new Date()
-  const timezone = options.for ?? (config.defaultTimezone === 'local' ? undefined : config.defaultTimezone)
+  let at = Infinity
+  const display = renderSmart(target, from, config, options.for, (zone, buckets, match) => {
+    at = nextRefresh(target, from, config, zone, buckets, match)
+  })
+  const scheduled = Number.isFinite(at) && at <= 8.64e15
+  return {
+    display, iso: target.toISOString(),
+    refreshIn: scheduled ? Math.ceil((at - from.getTime()) / 1000) : null,
+    refreshAt: scheduled ? new Date(at).toISOString() : null,
+  }
+}
+
+function renderSmart(
+  targetDate: Date,
+  referenceDate: Date,
+  config: WhennyConfig,
+  requestedZone?: Timezone,
+  onMatch?: (zone: string, buckets: SmartBucket[], match?: SmartBucket) => void,
+): string {
+  const timezone = requestedZone ?? (config.defaultTimezone === 'local' ? undefined : config.defaultTimezone)
 
   // Server-side timezone check
   if (!timezone && !isBrowser() && config.server.requireTimezone) {
@@ -172,6 +207,7 @@ export function smart(date: DateInput, options: SmartOptions = {}): string {
     return cached
   }
   const bucket = findBucket(targetDate, referenceDate, buckets, zone, context)
+  onMatch?.(zone, buckets, bucket)
 
   if (!bucket) {
     // Fallback to ISO

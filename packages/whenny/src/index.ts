@@ -8,7 +8,7 @@
  * import { whenny, configure } from 'whenny'
  *
  * // Basic usage
- * whenny(new Date()).smart()        // "just now"
+ * whenny.utc().smart()              // "just now"
  * whenny(new Date()).relative()     // "just now"
  * whenny(new Date()).format('{monthShort} {day}')  // "Jan 15"
  *
@@ -27,7 +27,6 @@
 
 import type {
   DateInput,
-  WhennyUserConfig,
   Timezone,
   Whenny as WhennyInterface,
   TransferPayload,
@@ -36,12 +35,15 @@ import type {
 import { createWhenny, now, utcNow, localNow, inZone } from './core/whenny'
 import { configure, getConfig, resetConfig, createConfig, defineConfig } from './config'
 import { relative, fromNow, from as relativeFrom } from './relative'
-import { smart, smartFor, smartFrom } from './smart'
+import { smart, smartFor, smartFrom, smartPayload } from './smart'
 import { compare, distance } from './compare'
 import { duration, durationMs, durationBetween, until, since, parseDuration, dur } from './duration'
 import { tz, local as tzLocal, inZone as tzInZone, dayBounds, todayBounds } from './timezone'
 import { transfer, createTransfer, fromTransfer, localTransfer, utcTransfer } from './transfer'
 import { calendar } from './calendar'
+import { context, withConfig } from './server/context'
+import { every } from './server/schedule'
+import { timeRange } from './server/range'
 import { parseDate, isValidDate, getLocalTimezone } from './core/utils'
 
 // ============================================================================
@@ -67,7 +69,11 @@ interface WhennyFunction {
   (input: DateInput): WhennyInterface
 
   /** A reusable instance factory with isolated configuration. */
-  withConfig: (config: WhennyUserConfig) => (input: DateInput) => WhennyInterface
+  withConfig: typeof withConfig
+  context: typeof context
+  today(timezone?: Timezone): WhennyInterface
+  every: typeof every
+  range: typeof timeRange
 
   /** Get current time as Whenny instance */
   now: () => WhennyInterface
@@ -91,10 +97,11 @@ interface WhennyFunction {
 const whennyFn = ((input: DateInput) => createWhenny(input)) as WhennyFunction
 
 // Attach static methods
-whennyFn.withConfig = options => {
-  const config = createConfig(options)
-  return input => createWhenny(input, { config })
-}
+whennyFn.withConfig = withConfig
+whennyFn.context = context
+whennyFn.today = timezone => now({ timezone }).startOf('day')
+whennyFn.every = every
+whennyFn.range = timeRange
 whennyFn.now = () => now()
 whennyFn.utc = (dateString?: string) => dateString === undefined ? utcNow() : inZone('UTC', dateString)
 whennyFn.local = (dateString?: string) => dateString === undefined ? localNow() : inZone(getLocalTimezone(), dateString)
@@ -146,7 +153,9 @@ export { defaultConfig } from './config/defaults'
 export { relative, fromNow, relativeFrom }
 
 // Smart formatting
-export { smart, smartFor, smartFrom }
+export { smart, smartFor, smartFrom, smartPayload }
+export type { SmartPayload } from './smart'
+export * from './server'
 
 // Comparison
 export { compare, distance }

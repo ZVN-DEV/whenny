@@ -85,7 +85,7 @@ describe('public date objects', () => {
 
   it('uses the configured smart rules on a date instance', () => {
     configure({ smart: { buckets: [{ older: true, show: '[published] YYYY' }] } })
-    expect(whenny(iso).smart({ from: instant + 60000 })).toBe('published 2024')
+    expect(whenny(iso).utc().smart({ from: instant + 60000 })).toBe('published 2024')
   })
 
   it('retains comparison direction through to()', () => {

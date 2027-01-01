@@ -460,7 +460,9 @@ export const locales: Record<string, LocaleStrings> = {
  * Get locale strings for a given locale code
  */
 export function getLocale(code: string): LocaleStrings {
-  return locales[code] || locales[code.split('-')[0]] || en
+  if (Object.prototype.hasOwnProperty.call(locales, code)) return locales[code]
+  const language = code.split('-', 1)[0].toLowerCase()
+  return Object.prototype.hasOwnProperty.call(locales, language) ? locales[language] : en
 }
 
 /**

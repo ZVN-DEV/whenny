@@ -23,6 +23,7 @@ import { whenny, calendar, type Whenny } from 'whenny'
 import { createConfig } from 'whenny/config'
 import { parse } from 'whenny/natural'
 import { slack, themes } from 'whenny/themes'
+import { context, every, timeRange, mergeRanges, smartPayload, type TimeRange } from 'whenny/server'
 import { useCountdown } from 'whenny-react'
 
 const friday: Whenny = whenny(new Date(2026, 1, 6, 12))
@@ -59,6 +60,28 @@ assert.equal(start.isBetween(start, end, 'day', '[)'), true)
 assert.equal(start.endOf('quarter').sortable, '2026-03-31')
 assert.equal(start.daysInMonth(), 31)
 assert.equal(start.format('[Q]Q YYYY'), 'Q1 2026')
+
+const request = context({
+  timezone: 'America/New_York', now: '2026-03-06T16:00',
+  holidays: ['2026-03-09'],
+  hours: { open: '09:00', close: '17:00' },
+})
+const query: TimeRange = request('2026-03-08').range()
+assert.equal(query.durationMs, 23 * 3600000)
+assert.equal(query.prisma().lt.toISOString(), '2026-03-09T04:00:00.000Z')
+assert.equal(request.now().addBusinessHours(3).log, '2026-03-10 11:00:00')
+assert.equal(request.smartFeed([request.now().subtract(318, 'seconds'), request.now()]).maxAge, 42)
+const span = request.now().until(request.now().add(4, 'days'))
+const busy = [request.now().until(request.now().add(20, 'minutes'))]
+assert.deepEqual(request.slots(span, 30, { busy, limit: 3 }).map(slot => request(slot.start).log),
+  ['2026-03-06 16:30:00', '2026-03-10 09:00:00', '2026-03-10 09:30:00'])
+assert.equal(request.every('business day').at('9am').next().getTime(), request.now().nextOpening().valueOf())
+assert.equal(every('second Tuesday', { from: 0, timezone: 'UTC' }).next().toISOString(), '1970-01-13T00:00:00.000Z')
+assert.equal(mergeRanges([timeRange(0, 5), timeRange(5, 10)]).length, 1)
+assert.equal(whenny.context({ timezone: 'UTC', now: 0 }).now().smartPayload().refreshIn, 60)
+assert.equal(smartPayload(0, { from: 318001, for: 'UTC' }).refreshIn, 42)
+assert.equal(whenny.utc('2027-01-31').prorate(9900, '2027-02-14'), 4950)
+assert.equal(whenny.today('UTC').range().durationMs, 86400000)
 `
 
 const dir = mkdtempSync(join(root, '.pack-check-'))
@@ -86,6 +109,7 @@ try {
     assert.equal(installed.version, version)
     if (name === 'whenny') {
       assert.deepEqual(Object.keys(installed.dependencies ?? {}), [], 'Core must have no runtime dependencies')
+      assert.match(readFileSync(join(path, 'SERVER.md'), 'utf8'), /whenny\/server/)
     }
   }
   for (const extension of ['mts', 'cts']) writeFileSync(join(dir, 'consumer.' + extension), consumer)

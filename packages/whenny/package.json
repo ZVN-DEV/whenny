@@ -108,6 +108,16 @@
         "default": "./dist/themes/index.cjs"
       }
     },
+    "./server": {
+      "import": {
+        "types": "./dist/server/index.d.ts",
+        "default": "./dist/server/index.js"
+      },
+      "require": {
+        "types": "./dist/server/index.d.cts",
+        "default": "./dist/server/index.cjs"
+      }
+    },
     "./natural": {
       "import": {
         "types": "./dist/natural/index.d.ts",
@@ -122,6 +132,7 @@
   "files": [
     "dist",
     "README.md",
+    "SERVER.md",
     "LICENSE"
   ],
   "engines": {

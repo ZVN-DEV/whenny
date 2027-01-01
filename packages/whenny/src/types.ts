@@ -4,6 +4,11 @@
  * Core type definitions for the Whenny date library.
  */
 
+import type { BusinessHours } from './server/hours'
+import type { BillingOptions, BillingPeriod, ProrationOptions } from './server/billing'
+import type { TimeRange } from './server/range'
+import type { SmartPayload } from './smart'
+
 // ============================================================================
 // INPUT TYPES
 // ============================================================================
@@ -275,6 +280,8 @@ export interface PersonalityConfig {
  * Complete Whenny configuration
  */
 export interface WhennyConfig {
+  /** Opening windows interpreted in the date's time zone. */
+  hours?: BusinessHours
   locale: string
   defaultTimezone: Timezone
   relative: RelativeConfig
@@ -292,7 +299,7 @@ export interface WhennyConfig {
 /**
  * Partial configuration for user overrides
  */
-export type WhennyUserConfig = DeepPartial<WhennyConfig>
+export type WhennyUserConfig = DeepPartial<Omit<WhennyConfig, 'hours'>> & { hours?: BusinessHours }
 
 /**
  * Deep partial utility type
@@ -395,6 +402,9 @@ export interface Whenny {
   /** Format with custom template */
   format(template: string): string
 
+  /** Intl output in this scope's locale and zone. */
+  localized(options?: Omit<Intl.DateTimeFormatOptions, 'timeZone'>): string
+
   /** Short format: "Jan 15" */
   short(): string
 
@@ -432,6 +442,9 @@ export interface Whenny {
 
   /** Context-aware smart formatting */
   smart(options?: SmartOptions): string
+
+  /** JSON-ready smart label and the next time to refresh it. */
+  smartPayload(options?: SmartOptions): SmartPayload
 
   // ─────────────────────────────────────────────────────────
   // COMPARISON
@@ -516,6 +529,25 @@ export interface Whenny {
   subtractBusinessDays(days: number): Whenny
   nextBusinessDay(): Whenny
   previousBusinessDay(): Whenny
+
+  isOpen(): boolean
+  nextOpening(): Whenny
+  nextClosing(): Whenny
+  addBusinessHours(hours: number): Whenny
+  subtractBusinessHours(hours: number): Whenny
+  /** Signed working time from this instant to the argument. */
+  businessHoursUntil(other: DateInput): number
+
+  /** The containing local period, including the start and excluding the end. */
+  range(unit?: DateUnit): TimeRange
+  /** Half-open interval from this instant up to the given instant. */
+  until(end: DateInput): TimeRange
+
+  /** Anchored cycle. The first period is used unless asOf is specified. */
+  billingPeriod(options?: BillingOptions): BillingPeriod
+  nextBillingDate(options?: BillingOptions): Whenny
+  /** Integer minor units; returns the used amount unless portion is 'remaining'. */
+  prorate(amount: number, cancellationDate: DateInput, options?: ProrationOptions): number
 
   /** Get start of unit */
   startOf(unit: DateUnit, options?: { in?: Timezone }): Whenny

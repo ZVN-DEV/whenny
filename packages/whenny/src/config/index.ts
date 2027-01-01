@@ -8,6 +8,7 @@
 import type { WhennyConfig, WhennyUserConfig } from '../types'
 import { defaultConfig } from './defaults'
 import { WhennyError } from '../errors'
+import { en, getLocale } from '../i18n'
 
 // Global configuration instance
 let globalConfig = createConfig({})
@@ -23,6 +24,31 @@ function deepMerge(
     target as unknown as Record<string, unknown>,
     source as Record<string, unknown>
   ) as unknown as WhennyConfig
+  const words = getLocale(config.locale)
+  if (words !== en) {
+    for (const key of Object.keys(config.relative)) {
+      if (key in words && !Object.prototype.hasOwnProperty.call(source.relative ?? {}, key)) {
+        Object.assign(config.relative, { [key]: words[key as keyof typeof words] })
+      }
+    }
+    // Keep labels as patterns so smartPayload can schedule their actual
+    // transition rather than polling a custom callback every second.
+    const label = (phrase: string) => '[' + phrase.replace('{time}', ']h:mm A[') + ']'
+    const labels = new Map([
+      ['[just now]', '[' + config.relative.justNow + ']'],
+      ['[now]', '[' + words.justNow + ']'],
+      ['[Yesterday at] h:mm A', label(words.yesterdayAt('{time}'))],
+      ['[tomorrow at] h:mm A', label(words.tomorrowAt('{time}'))],
+      ['[today at] h:mm A', label(words.todayAt('{time}'))],
+      ['dddd [at] h:mm A', words.at ? 'dddd [' + words.at + '] h:mm A' : 'dddd h:mm A'],
+    ])
+    for (const key of ['buckets', 'futureBuckets'] as const) {
+      if (source.smart?.[key]) continue
+      for (const bucket of config.smart[key] ?? []) {
+        if (typeof bucket.show === 'string') bucket.show = labels.get(bucket.show) ?? bucket.show
+      }
+    }
+  }
   for (const buckets of [config.smart.buckets, config.smart.futureBuckets]) {
     for (const { within } of buckets ?? []) {
       if (typeof within === 'number' && (!Number.isFinite(within) || within <= 0)) {
