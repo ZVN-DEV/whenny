@@ -8,9 +8,13 @@ uses Instrument Sans at weight 610.
 The two original coastal prints, [landscape](public/whenny-bay.webp) and
 [portrait](public/whenny-bay-tall.webp), were generated for Whenny with OpenAI
 Image Generation and are included under the same MIT license. The animation
-uses the grain and shoreline from those prints. The gulls are original canvas
-silhouettes with articulated wings based on the printed flock. The dial and hands
-are SVG. The original stills remain the fallback and the social preview.
+uses the grain and shoreline from those prints. At decode, the foreground
+reeds and boat are separated from the hills and water. The fixed terrain
+canvas only repaints for changes in lighting or artwork. An independent
+transparent canvas draws the articulated reeds, drifting seeds, water
+highlights, boat, lighthouse beam and gulls. These shapes are original
+Whenny artwork under the same MIT license. The clock hands and dial are SVG.
+The original stills remain the fallback and social preview.
 
 The sky follows estimated solar elevation in the browser’s time zone.
 [zones.json](app/components/bay/zones.json) contains representative coordinates

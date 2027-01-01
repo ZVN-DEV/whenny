@@ -5,9 +5,15 @@ import { expose, lighting, separatePrint, tall, wide } from './print'
 import { sunlight } from './sunlight'
 
 // Keep the expensive print separation outside React and the frame loop.
-export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving: boolean) {
-  const ctx = canvas.getContext('2d', { alpha: false })
-  if (!ctx) return
+export function animateBay(
+  terrain: HTMLCanvasElement,
+  canvas: HTMLCanvasElement,
+  cover: HTMLElement,
+  moving: boolean,
+) {
+  const background = terrain.getContext('2d', { alpha: false })
+  const ctx = canvas.getContext('2d')
+  if (!ctx || !background) return
   const wind = breeze()
   let disposed = false
   let running = moving
@@ -68,15 +74,15 @@ export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving
     const image = new Image()
     current = image
     wind.clear()
-    canvas.dataset.ready = 'false'
+    cover.dataset.ready = 'false'
     cover.classList.remove('after-dark')
     draw = updateLight = undefined
     refresh()
     image.onload = () => {
-      if (disposed || current !== image || !ctx) return
+      if (disposed || current !== image || !ctx || !background) return
       const print = separatePrint(image, layout)
-      canvas.width = print.width
-      canvas.height = print.height
+      terrain.width = canvas.width = print.width
+      terrain.height = canvas.height = print.height
       let minute = -1
       updateLight = () => {
         const now = whenny.now()
@@ -84,14 +90,14 @@ export function animateBay(canvas: HTMLCanvasElement, cover: HTMLElement, moving
         if (minute === key) return
         minute = key
         const sun = sunlight(now.toDate(), now.zone)
-        const plate = expose(print, sun)
+        expose(background, print, sun)
         const disk = celestial(print, image, sun)
         const { x, y } = orbit(print, sun)
         cover.style.setProperty('--clock-x', x / print.width * 100 + '%')
         cover.style.setProperty('--clock-y', y / print.height * 100 + '%')
         cover.classList.toggle('after-dark', lighting(sun).dark)
-        draw = timestamp => paint(ctx, print, plate, sun, disk, seconds, scroll, wind.sample(timestamp))
-        canvas.dataset.ready = 'true'
+        draw = timestamp => paint(ctx, print, sun, disk, seconds, scroll, wind.sample(timestamp))
+        cover.dataset.ready = 'true'
       }
       sync()
     }

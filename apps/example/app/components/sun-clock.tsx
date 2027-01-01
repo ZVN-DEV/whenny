@@ -13,6 +13,7 @@ const dial = Array.from({ length: 60 }, (_, i) => (
 
 export function SunClock({ initialTime }: { initialTime: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const terrain = useRef<HTMLCanvasElement>(null)
   const [playing, setPlaying] = useState(false)
   const bay = useRef<ReturnType<typeof animateBay>>()
   const [localTime, setLocalTime] = useState<number>()
@@ -20,7 +21,7 @@ export function SunClock({ initialTime }: { initialTime: number }) {
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const element = canvas.current!
-    bay.current = animateBay(element, element.closest('.cover')!, !reduced.matches)
+    bay.current = animateBay(terrain.current!, element, element.closest('.cover')!, !reduced.matches)
     const preference = () => setPlaying(!reduced.matches)
     preference()
     reduced.addEventListener('change', preference)
@@ -56,7 +57,8 @@ export function SunClock({ initialTime }: { initialTime: number }) {
   return (
     <>
       <div className="landscape">
-        <canvas ref={canvas} aria-hidden="true" />
+        <canvas ref={terrain} className="terrain" aria-hidden="true" />
+        <canvas ref={canvas} className="weather" aria-hidden="true" />
         <svg className="sun-clock" viewBox="-100 -100 200 200" role="img"
           aria-label={now.clock + ' in ' + now.zone} fill="currentColor">
           <g stroke="currentColor">

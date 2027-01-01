@@ -21,8 +21,8 @@
   background: url('/whenny-bay.webp') center / 100% 100% no-repeat;
 }
 .landscape canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.landscape canvas[data-ready=true] { opacity: 1; }
-.landscape canvas[data-ready=true] + .sun-clock { left: var(--clock-x); top: var(--clock-y); }
+.cover[data-ready=true] canvas { opacity: 1; }
+.cover[data-ready=true] .sun-clock { left: var(--clock-x); top: var(--clock-y); }
 .sun-clock {
   position: absolute;
   left: 79.57%;

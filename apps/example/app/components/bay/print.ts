@@ -1,3 +1,4 @@
+import { plantReeds } from './reeds'
 import type { Sunlight } from './sunlight'
 import { fade } from './sunlight'
 
@@ -9,8 +10,9 @@ export const wide = {
   disk: [1262, 466, 228, 236],
   flock: [876, 280, 1032, 432],
   water: `M1090 780H1443L1415 795L1415 840L1361 866L1296 937L1235 992H1120L950 953L837 965L749 915L590 876L440 861L470 844L619 841L605 821L723 817L685 803L829 799L822 790L888 789L818 811L852 815L1053 803Z
-          M650 868L728 823L791 812L858 829L904 867Z M1025 888L1048 846L1061 889Z`,
-  grass: [[0, 445, 843], [1310, 1586, 864]],
+          M650 868L728 823L791 812L858 829L904 867Z`,
+  banks: [[0, 438, 843], [1335, 1586, 864]],
+  boat: { x: 1045, y: 885, size: 1 },
 }
 
 export const tall: typeof wide = {
@@ -19,8 +21,9 @@ export const tall: typeof wide = {
   disk: [526, 1317, 177, 187],
   flock: [222, 1174, 357, 1305],
   water: `M444 1646H737L718 1661L711 1702L667 1741L647 1790L585 1847L558 1847L453 1808L375 1742L292 1720L188 1698L314 1683L433 1671L414 1660L338 1652Z
-          M330 1715L357 1689L418 1676L472 1698L482 1715Z M501 1734L523 1698L534 1734Z`,
-  grass: [[0, 344, 1716], [657, 851, 1740]],
+          M330 1715L357 1689L418 1676L472 1698L482 1715Z`,
+  banks: [[0, 275, 1708], [655, 851, 1730]],
+  boat: { x: 521, y: 1730, size: .73 },
 }
 
 export function surface(width: number, height: number) {
@@ -56,6 +59,62 @@ export function lighting({ altitude, eastWest }: Sunlight) {
   return { sky, daylight, blueHour, brightness, dark }
 }
 
+// Separate the yellow foreground ink from the blue hills. Rebuild the
+// paper under each stalk from nearby unpainted samples once, at decode.
+// Work from a frozen mask so one repaired pixel never bleeds into the next.
+function clearGrass(pixels: ImageData, [left, right, top]: number[]) {
+  const { data, width, height } = pixels
+  const w = right - left
+  const h = height - top
+  const ink = new Uint8Array(w * h)
+  for (let y = 0; y < h; y++) {
+    // The upper left corner of the right-hand bank is open water.
+    const inset = left === 0 ? 0 : Math.max(0, Math.round(.35 * w - .94 * y))
+    for (let x = inset; x < w; x++) {
+      const i = ((y + top) * width + x + left) * 4
+      const red = data[i]
+      if (red < 79 || red < data[i + 1] - 6 || red < data[i + 2] - 20) continue
+      for (let row = Math.max(0, y - 2); row <= Math.min(h - 1, y + 2); row++) {
+        ink.fill(1, row * w + Math.max(0, x - 2), row * w + Math.min(w, x + 3))
+      }
+    }
+  }
+
+  // Spiral out across the print instead of copying horizontal strips. Keep
+  // some of the nearest sample's grain so the fill does not look airbrushed.
+  const offsets = Array.from({ length: 160 }, (_, i) => {
+    const angle = i * 2.4
+    const radius = 1 + i * .31
+    return [Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle))]
+  })
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!ink[y * w + x]) continue
+      let count = 0, r = 0, g = 0, b = 0
+      for (const [dx, dy] of offsets) {
+        const sx = x + dx, sy = y + dy
+        if (sx < 0 || sx >= w || sy < 0 || sy >= h || ink[sy * w + sx]) continue
+        const i = ((sy + top) * width + sx + left) * 4
+        const weight = count === 0 ? 10 : 1
+        r += data[i] * weight
+        g += data[i + 1] * weight
+        b += data[i + 2] * weight
+        count += weight
+        if (count >= 21) break
+      }
+      if (!count) continue
+      const i = ((y + top) * width + x + left) * 4
+      // Match the surrounding flecks with high-frequency grain from a
+      // clean strip of sky, preserving the hue of the sampled bank.
+      const paper = ((y + 80) * width + x + 40) * 4
+      const grain = (data[paper + 1] - data[paper + 9]) * .5
+      data[i] = r / count + grain
+      data[i + 1] = g / count + grain
+      data[i + 2] = b / count + grain
+    }
+  }
+}
+
 export function separatePrint(img: HTMLImageElement, layout: typeof wide) {
   const { naturalWidth: width, naturalHeight: height } = img
   const print = surface(width, height)
@@ -80,17 +139,27 @@ export function separatePrint(img: HTMLImageElement, layout: typeof wide) {
       }
     }
   }
-  return { pixels, width, height, layout, water: new Path2D(layout.water) }
+  for (const bank of layout.banks) clearGrass(pixels, bank)
+
+  // The boat now has its own hull, sails and wake. Continue the water
+  // texture through its original silhouette, keeping the nearby islet.
+  const boat = layout.boat
+  for (let y = boat.y - 36; y <= boat.y + 4; y++) {
+    const start = (y * width + boat.x - 18) * 4
+    const sample = start + (layout === tall ? 39 : -46) * 4
+    data.copyWithin(start, sample, sample + 36 * 4)
+  }
+
+  return { pixels, width, height, layout, water: new Path2D(layout.water), plants: plantReeds(layout === tall) }
 }
 
 export type Print = ReturnType<typeof separatePrint>
 
 // Re-ink the sky from its original paper texture. Keep the source colors
 // below the clouds in daylight; at night use a blue duotone for the coast.
-export function expose(print: Print, sun: Sunlight) {
+export function expose(out: CanvasRenderingContext2D, print: Print, sun: Sunlight) {
   const { pixels, width, height, layout } = print
   const { sky, daylight, blueHour, brightness, dark } = lighting(sun)
-  const out = surface(width, height)
   const frame = out.createImageData(width, height)
   const dest = frame.data
   const src = pixels.data
@@ -129,5 +198,4 @@ export function expose(print: Print, sun: Sunlight) {
     }
   }
   out.putImageData(frame, 0, 0)
-  return out.canvas
 }
