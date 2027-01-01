@@ -20,7 +20,7 @@ const week = Array.from({ length: 7 }, (_, index) => {
 })
 
 export function Workweek() {
-  const [start, setStart] = useState(4)
+  const [start, setStart] = useState(2)
   const [working, setWorking] = useState(() => week.map(({ date }) => calendar.isBusinessDay(date)))
   const day = week[start]
   const businessDays = week.filter((_, i) => working[i]).map(item => item.id)
@@ -45,19 +45,19 @@ whenny(next).format('dddd') // "${next.format('dddd')}"`
   return (
     <div className="workweek">
       <p className="week-question">
-        One business day after{' '}
+        Orders placed on{' '}
         <span className="day-select">
           {day.name} <ChevronDown size={21} aria-hidden="true" />
-          <select aria-label="Start day" value={start} onChange={event => setStart(Number(event.target.value))}>
+          <select aria-label="Order day" value={start} onChange={event => setStart(Number(event.target.value))}>
             {week.map(({ name }, i) => <option key={name} value={i}>{name}</option>)}
           </select>
-        </span>{' '}is
+        </span>{' '}ship on
       </p>
       <div aria-live="polite" aria-atomic="true">
         <DateType date={next} size="weekday" />
       </div>
       <fieldset>
-        <legend>Which days do you work?</legend>
+        <legend>Which days does the shop ship?</legend>
         <div className="workdays">
           {week.map(({ id, name, short }, i) => (
             <label key={id}>

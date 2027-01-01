@@ -19,11 +19,11 @@ export default function HomePage() {
         </div>
         <div className="intro">
           <h1>Dates that think<br />like your app.</h1>
-          <p>Whenny is a TypeScript date library in the spirit of Moment.js. Bake your workweek, time zone, and formatting rules into every date.</p>
+          <p>Whenny brings Moment.js-style chaining to immutable TypeScript dates. In 2.0, one calendar drives bookings, billing, and deadlines.</p>
           <div className="start">
-            <Link href="/docs" data-lf="cta.docs">Get started <ArrowRight size={19} aria-hidden="true" /></Link>
-            <CopyButton text="npm install whenny" className="install-command">
-              <code>npm install whenny</code>
+            <Link href="#preview" data-lf="cta.preview">Preview 2.0 <ArrowRight size={19} aria-hidden="true" /></Link>
+            <CopyButton text="npm i whenny@1" className="install-command">
+              <code>npm i whenny@1</code>
             </CopyButton>
           </div>
         </div>
@@ -34,13 +34,13 @@ export default function HomePage() {
 
       <section className="lesson sizes">
         <h2>Today comes in five sizes.</h2>
-        <p>Pick a format for a table, a notification, or an invitation. Set it once, then use the same size anywhere in your app.</p>
+        <p>Use <code>.xs</code> in a table and <code>.xl</code> on an invitation. Change the format in one place and every date in that size follows.</p>
         <Today initialTime={initialTime} />
       </section>
 
       <section className="lesson install">
-        <h2>Start with Whenny.</h2>
-        <p>The core has no runtime dependencies. Add <code>whenny-react</code> for live countdowns and relative time, or use the CLI to copy individual modules into your project.</p>
+        <h2>Use Whenny today.</h2>
+        <p>The npm package has no runtime dependencies. Add <code>whenny-react</code> for live timestamps or copy editable modules with <code>create-whenny</code>. The 2.0 server tools are still in preview.</p>
         <div className="install-links">
           <Link href="/docs" data-lf="cta.docs">Installation guide <ArrowUpRight aria-hidden="true" /></Link>
           <Link href="/demo" data-lf="cta.demo">See all examples <ArrowUpRight aria-hidden="true" /></Link>

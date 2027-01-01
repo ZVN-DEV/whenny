@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { whenny, duration, calendar, compare } from 'whenny'
 import { Workweek } from '../components/workweek'
 import { DatePlayground } from '../components/date-playground'
@@ -15,10 +16,10 @@ export default function DemoPage() {
     <main className="inner demo min-h-screen py-12 px-5">
       <div className="max-w-5xl mx-auto">
         <div className="mb-12">
-          <h1>Whenny in use</h1>
-          <p className="text-lg mt-4">Try date arithmetic, contextual timestamps and countdowns with your device’s clock.</p>
+          <h1>Whenny examples</h1>
+          <p className="text-lg mt-4">Change a shop’s shipping days, try different labels for the same date or watch a countdown. For booking slots and query boundaries, <Link href="/server" className="underline">try the Whenny 2.0 server preview</Link>.</p>
         </div>
-        {mounted ? <Examples /> : <p role="status">Loading local time...</p>}
+        {mounted ? <Examples /> : <p role="status">Loading local time…</p>}
       </div>
     </main>
   )
@@ -51,11 +52,11 @@ function Examples() {
   return (
     <div className="space-y-16">
       <DatePlayground date={whenny(now)} />
-      <Section title="Custom workweeks" description="Choose the days you work and see which day comes next.">
+      <Section title="Ship on your own schedule" description="Choose when an order comes in and which days the shop ships. Whenny finds the next shipping day.">
         <Workweek />
       </Section>
       {/* Smart Formatting */}
-      <Section title="Smart Formatting" description="A recent comment can say “just now.” An older one needs a date.">
+      <Section title="Smart timestamps" description="The same call can show minutes, a weekday or a full date. These examples use your browser’s time zone.">
         <div className="example-rows">
           <ExampleRow
             label="Just now"
@@ -122,7 +123,7 @@ function Examples() {
       </Section>
 
       {/* Formatting */}
-      <Section title="Format Presets" description="Built-in presets for common formatting needs, plus custom templates with tokens.">
+      <Section title="Format presets" description="Display the same instant on a calendar, in a message or in a log.">
         <div className="example-rows">
           <ExampleRow
             label="Short"
@@ -153,7 +154,7 @@ function Examples() {
       </Section>
 
       {/* Datewind Styles */}
-      <Section title="Datewind Styles" description="Set the five sizes in your config. Change them once and every date follows.">
+      <Section title="Five sizes for one date" description="Set the five sizes in your config. Change them once and every date follows.">
         <div className="example-rows">
           <ExampleRow
             label=".xs"
@@ -201,13 +202,14 @@ function Examples() {
         <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
           <p className="text-sm font-medium text-blue-800 mb-2">Configure your own styles:</p>
           <pre className="text-xs text-blue-700 bg-blue-100 p-3 rounded overflow-x-auto">
-{`configure({
+{`import { configure } from 'whenny'
+
+configure({
   styles: {
-xs: 'D/M',
-sm: 'D MMM',
-md: 'D MMM YYYY',
-// Add custom styles...
-  }
+    xs: 'D/M',
+    sm: 'D MMM',
+    md: 'D MMM YYYY',
+  },
 })`}
           </pre>
         </div>
@@ -384,12 +386,12 @@ md: 'D MMM YYYY',
       </Section>
 
       {/* Installation */}
-      <Section title="Installation" description="Two ways to add Whenny to your project.">
+      <Section title="Use Whenny in your project" description="The commands below use the published 1.x packages. This page runs the 2.0 preview.">
         <div className="demo-install">
           <div>
-            <h3 className="font-semibold text-slate-900 mb-2">NPM Package</h3>
+            <h3 className="font-semibold text-slate-900 mb-2">Core library and React hooks</h3>
             <p className="text-sm text-slate-500 mb-4">
-              Traditional installation as a dependency.
+              Omit whenny-react if you only need the date library.
             </p>
             <pre className="bg-slate-900 text-slate-100 p-4 rounded-lg text-sm overflow-x-auto">
               <code>npm install whenny whenny-react</code>
@@ -401,7 +403,7 @@ md: 'D MMM YYYY',
               Copy editable modules into your project. The templates cover a subset of the npm API.
             </p>
             <pre className="bg-slate-900 text-slate-100 p-4 rounded-lg text-sm overflow-x-auto">
-              <code>{`npx create-whenny init
+              <code>{`npx create-whenny init --minimal
 npx create-whenny add relative smart calendar`}</code>
             </pre>
           </div>

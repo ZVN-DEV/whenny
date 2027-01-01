@@ -2,45 +2,25 @@ import type { Metadata } from 'next'
 import { LITTLE_FRIEND_ENABLED, LITTLE_FRIEND_SITE_KEY } from '@/lib/little-friend'
 import LittleFriendEvents from './little-friend'
 import { SiteFooter, SiteHeader } from './components/site-frame'
+import { pageMetadata } from './page-metadata'
 import './globals.css'
 import './reading.css'
 
-const title = 'Whenny | A TypeScript date library in the spirit of Moment.js'
-const description = 'Whenny is an immutable TypeScript date library in the spirit of Moment.js. Build your calendar, time zone, and formatting rules into every date.'
+const title = 'Whenny | Immutable TypeScript dates in the spirit of Moment.js'
+const description = 'Chain date calculations, format timestamps and work across time zones. Preview Whenny 2.0 for business hours, booking slots and billing cycles.'
 const url = 'https://whenny.dev'
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
+  ...pageMetadata('/', title, description),
   title: {
     default: title,
     template: '%s | Whenny',
   },
-  description,
   keywords: [
-    'typescript date library',
-    'javascript date library',
-    'date formatting',
-    'timezone handling',
-    'moment.js alternative',
-    'dayjs alternative',
-    'date-fns alternative',
-    'relative time',
-    'time ago',
-    'countdown timer',
-    'duration formatting',
-    'natural language dates',
-    'business days calculator',
-    'shadcn components',
-    'AI-friendly dates',
-    'MCP server',
-    'date parser',
-    'smart date formatting',
-    'i18n dates',
-    'internationalization',
-    'TypeScript',
-    'React hooks',
-    'server client sync',
-    'timezone transfer',
+    'TypeScript date library', 'Moment.js alternative', 'immutable dates',
+    'time zones', 'business hours', 'recurring schedules', 'billing cycles',
+    'smart date formatting', 'React date hooks',
   ],
   authors: [{ name: 'Whenny Contributors' }],
   creator: 'Whenny',
@@ -55,31 +35,6 @@ export const metadata: Metadata = {
       'max-image-preview': 'large',
       'max-snippet': -1,
     },
-  },
-  openGraph: {
-    type: 'website',
-    locale: 'en_US',
-    url,
-    title,
-    description,
-    siteName: 'Whenny',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Whenny: Dates that think like your app. A clock rises over a coastal landscape.',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title,
-    description,
-    images: ['/og-image.png'],
-  },
-  alternates: {
-    canonical: url,
   },
   category: 'technology',
   classification: 'Software Development',
@@ -113,7 +68,7 @@ const jsonLd = {
     name: 'Whenny Contributors',
   },
   programmingLanguage: ['TypeScript', 'JavaScript'],
-  keywords: 'date library, typescript, timezone, moment.js alternative, AI-friendly',
+  keywords: 'TypeScript date library, business calendars, time zones, scheduling, Moment.js alternative',
 } as const
 
 export default function RootLayout({

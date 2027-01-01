@@ -204,18 +204,31 @@ function InstallationSection() {
 
   return (
     <DocSection title="Installation">
-      <p className="text-slate-600 mb-6">Install the package or copy the source into your project.</p>
+      <p className="text-slate-600 mb-6">Whenny is a TypeScript date library in the spirit of Moment.js. Each calculation gives you a new date and leaves the original intact.</p>
 
       <h2>Install from npm</h2>
+      <p>The current release is <strong>1.0.8</strong>. The core has no runtime dependencies.</p>
       <CodeBlock>{`npm install whenny`}</CodeBlock>
-      <CodeBlock>{`import { whenny, compare, duration, calendar } from 'whenny'`}</CodeBlock>
+      <CodeBlock>{`import { whenny } from 'whenny'
+
+const start = '2027-03-16T19:00Z'
+const meeting = whenny(start)
+  .inZone('America/New_York')
+const reminder = meeting
+  .subtract(30, 'minutes')
+
+reminder.clock // 2:30 PM
+meeting.clock  // 3:00 PM`}</CodeBlock>
       <p>For React hooks, also install <code>whenny-react</code>.</p>
       <CodeBlock>{`npm install whenny-react`}</CodeBlock>
       <CodeBlock>{`import { useRelativeTime, useCountdown } from 'whenny-react'`}</CodeBlock>
 
+      <h2>Preview Whenny 2.0</h2>
+      <p>Set business hours once and use the same calendar for bookings, deadlines and recurring jobs. <Link className="underline" href="/server">Try the server examples</Link> in this source build. The npm release doesn’t include <code>whenny/server</code> yet.</p>
+
       <div className="install-builder">
         <h2 className="text-lg font-medium text-blue-900 mb-2">Copy the source with the CLI</h2>
-        <p className="text-sm text-blue-700 mb-4">The CLI copies editable templates. The current source includes business calendars in both versions. Use the npm package for the full chainable API and custom smart callbacks.</p>
+        <p className="text-sm text-blue-700 mb-4">Use <code>create-whenny</code> to copy selected modules into your project. You edit the files yourself. The templates cover part of the library and don’t include the 2.0 server tools.</p>
 
         {/* Step 1: Init */}
         <div className="mb-4">
@@ -280,143 +293,91 @@ function InstallationSection() {
 function UpgradingSection() {
   return (
     <DocSection title="Upgrading">
-      <p className="text-slate-600 mb-6">How to upgrade Whenny to the latest version.</p>
+      <p>Check which packages you use before upgrading. The published release is 1.0.8. The 2.0 preview on this site runs from source.</p>
+      <CodeBlock>{`npm ls whenny whenny-react`}</CodeBlock>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">npm package users</h2>
-      <CodeBlock>{`npm install whenny@latest whenny-react@latest`}</CodeBlock>
-      <p className="text-slate-600 mb-6">This installs the latest versions published to npm. Check your installed versions with <code>npm ls whenny whenny-react</code>.</p>
+      <h2>What changes in Whenny 2.0</h2>
+      <p>Give each request its own clock, time zone and calendar. Use the same rules to find an appointment, calculate a deadline and format the result. <Link href="/server" className="underline">Explore the 2.0 preview.</Link></p>
 
-      <h2>Server rendering in the next release</h2>
-      <p>When the viewer’s time zone is missing, <code>whenny(date).smart()</code> will use the server fallback, ISO by default. Pass <code>{'{ for: viewerZone }'}</code> or set the zone once with <code>whenny.context()</code>.</p>
+      <h2>Set the viewer’s time zone</h2>
+      <p>In 2.0, calling <code>.smart()</code> on a server without a zone warns and returns an ISO timestamp by default. You can pass the zone explicitly in both versions.</p>
+      <CodeBlock>{`import { whenny } from 'whenny'
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">shadcn-style users</h2>
-      <p className="text-slate-600 mb-4">Since you own the code, updating is a bit more involved. The CLI helps you manage it.</p>
+const posted = whenny('2027-03-16T19:00:00Z')
+posted.smart({ for: 'America/New_York' })`}</CodeBlock>
 
-      <h3 className="text-base font-medium text-slate-800 mt-6 mb-2">See what changed</h3>
-      <CodeBlock>{`# Diff individual modules against the latest version
-npx create-whenny diff smart
-npx create-whenny diff relative`}</CodeBlock>
+      <h2>Check your calendar math</h2>
+      <p>In 2.0, arithmetic follows the selected zone. Adding one day keeps the local clock time across a daylight saving change. Adding 24 hours keeps the elapsed time.</p>
+      <p className="mt-4">The default zone setting is now <code>local</code>. Pass UTC explicitly when your calendar uses UTC. Include a numeric offset or <code>Z</code> in transfer timestamps. Invalid calendar dates now throw.</p>
 
-      <h3 className="text-base font-medium text-slate-800 mt-6 mb-2">Update modules</h3>
-      <CodeBlock>{`# Update all modules (auto-updates unchanged, prompts for customized)
-npx create-whenny update all
+      <h2>Review format strings</h2>
+      <p>The technical theme uses numeric offsets, including <code>+00:00</code> for UTC. Use <code>.iso()</code> for a UTC string ending in <code>Z</code>. Enclose literal <code>Q</code>, <code>X</code> and <code>x</code> in brackets so the new quarter and Unix time tokens don’t replace them.</p>
 
-# Update specific modules
-npx create-whenny update smart relative
-
-# Force update (overwrites customizations)
-npx create-whenny update all --force`}</CodeBlock>
-
-      <p className="text-slate-600 mt-4 mb-6">
-        The update command tracks which modules you&apos;ve customized. If a module is unchanged from the original,
-        it updates automatically. If you&apos;ve made changes, it shows a diff and asks before overwriting.
-      </p>
-
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">In the 1.1.0 source tree</h2>
-      <ul className="space-y-2 text-slate-600 mb-6">
-        <li className="flex items-start gap-2">
-          <span className="text-blue-700 mt-0.5">+</span>
-          <span>4 new locales (pt, it, ko, ar)</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-blue-700 mt-0.5">+</span>
-          <span>Temporal API support</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-blue-700 mt-0.5">+</span>
-          <span>Faster formatting (Intl.DateTimeFormat caching)</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-blue-700 mt-0.5">+</span>
-          <span>Minified builds</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <span className="text-blue-700 mt-0.5">+</span>
-          <span>MCP tool parameter validation</span>
-        </li>
-      </ul>
+      <h2>If you copied CLI templates</h2>
+      <p>Updating an npm dependency won’t change your local files. Save your edits and compare each module with the template in your CLI.</p>
+      <CodeBlock>{`npx create-whenny diff core
+npx create-whenny diff calendar`}</CodeBlock>
+      <p>The 2.0 CLI adds <code>update</code>. Review the core and the modules that import it together before replacing your code.</p>
     </DocSection>
   )
 }
 
 function QuickStartSection() {
   return (
-    <DocSection title="Quick Start" cli="core">
-      <p className="text-slate-600 mb-6">Get up and running in minutes.</p>
-
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Datewind Styles (Recommended)</h2>
+    <DocSection title="Quick start">
+      <p>Plan a meeting in New York, send a reminder and show the same meeting in Tokyo. This example works with the published package.</p>
       <CodeBlock>{`import { whenny } from 'whenny'
 
-// Datewind - like Tailwind for dates
-const date = new Date(2024, 0, 15, 15, 45)
+const meeting = whenny('2027-03-16T19:00Z').inZone('America/New_York')
+const reminder = meeting.subtract(30, 'minutes')
+const tokyo = meeting.inZone('Asia/Tokyo')
 
-whenny(date).xs        // "1/15"
-whenny(date).sm        // "Jan 15"
-whenny(date).md        // "Jan 15, 2024"
-whenny(date).lg        // "January 15th, 2024"
-whenny(date).xl        // "Monday, January 15th, 2024"
+reminder.clock  // 2:30 PM
+meeting.clock   // 3:00 PM
+tokyo.md        // Mar 17, 2027
+tokyo.clock     // 4:00 AM`}</CodeBlock>
 
-// Utility formats
-whenny(date).clock     // "3:45 PM"
-whenny(date).sortable  // "2024-01-15"
-whenny(date).log       // "2024-01-15 15:45:00"`}</CodeBlock>
+      <h2>Choose a label for each screen</h2>
+      <p>Use a short date on the calendar and a full date in the invitation. Both come from the same meeting.</p>
+      <CodeBlock>{`meeting.sm                         // Mar 16
+meeting.xl                         // Tuesday, March 16th, 2027
+meeting.format('ddd [at] h:mm A')  // Tue at 3:00 PM
+meeting.smart({ for: 'Asia/Tokyo' })`}</CodeBlock>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Smart & Relative</h2>
-      <CodeBlock>{`// Smart formatting - picks the best format automatically
-whenny(new Date()).smart()           // "just now"
-whenny(fiveMinutesAgo).smart()       // "5 minutes ago"
-whenny(yesterday).smart()            // "Yesterday at 3:45 PM"
-whenny(lastWeek).smart()             // "Monday at 9:00 AM"
+      <h2>Preview 2.0: find the next opening</h2>
+      <p>In the 2.0 source build, you can check availability before you send the invitation. The example team closes on March 17.</p>
+      <CodeBlock>{`import { context } from 'whenny/server'
 
-// Relative time
-whenny(date).relative()              // "5 minutes ago"
-whenny(futureDate).relative()        // "in 3 days"`}</CodeBlock>
+const team = context({
+  timezone: 'America/New_York',
+  now: '2027-03-16T17:30',
+  holidays: ['2027-03-17'],
+})
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Custom Patterns</h2>
-      <CodeBlock>{`// Moment.js-style patterns when you need them
-whenny(date).format('YYYY-MM-DD')          // "2024-01-15"
-whenny(date).format('dddd, MMMM Do')       // "Monday, January 15th"
-whenny(date).format('h:mm A')              // "3:45 PM"
-whenny(date).format('[Today is] dddd')     // "Today is Monday"`}</CodeBlock>
-
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">React Hooks</h2>
-      <CodeBlock>{`import { useRelativeTime, useCountdown } from 'whenny-react'
-
-function Comment({ createdAt }) {
-  // Auto-updates every minute
-  const timeAgo = useRelativeTime(createdAt)
-  return <span>{timeAgo}</span>
-}
-
-function Timer({ deadline }) {
-  const { days, hours, minutes, seconds } = useCountdown(deadline)
-  return <span>{days}d {hours}h {minutes}m {seconds}s</span>
-}`}</CodeBlock>
+team.now().nextOpening().log // 2027-03-18 09:00:00`}</CodeBlock>
     </DocSection>
   )
 }
 
 function CoreSection() {
   return (
-    <DocSection title="The whenny() Function" cli="core">
+    <DocSection title="The whenny() function" cli="core">
       <p className="text-slate-600 mb-6">
-        The <code className="bg-slate-100 px-1.5 py-0.5 rounded text-sm font-mono">whenny()</code> function is your entry point for all date operations.
+        Wrap a date once, then chain operations. <code>.add()</code>, <code>.subtract()</code> and <code>.inZone()</code> return new dates so you can reuse the original.
       </p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Creating Instances</h2>
-      <CodeBlock>{`import { whenny, now, utcNow, localNow, inZone } from 'whenny'
+      <CodeBlock>{`import { whenny } from 'whenny'
 
-// From various inputs
-whenny(new Date())                    // From Date object
-whenny('2024-01-15T10:30:00Z')        // From ISO string
-whenny(1705312200000)                 // From Unix timestamp (ms)
-whenny('2024-01-15')                  // From date string
+whenny(new Date())
+whenny('2024-01-15T10:30:00Z')
+whenny(1705312200000) // Epoch milliseconds
+whenny('2024-01-15')  // Midnight UTC
 
-// Current time helpers
-now()                                 // Current time
-utcNow()                              // Current UTC time
-localNow()                            // Current local time
-inZone('America/New_York')            // Current time in specific zone`}</CodeBlock>
+whenny.now()
+whenny.utc()
+whenny.local()
+whenny.inZone('America/New_York')`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Style Properties</h2>
       <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z').inZone('UTC')
@@ -445,13 +406,14 @@ date.datetime()                       // "Jan 15, 3:30 PM"
 date.iso()                            // ISO 8601 format
 date.format('dddd, MMMM Do')          // Custom pattern`}</CodeBlock>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Timezone Methods</h2>
+      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Display another time zone</h2>
       <CodeBlock>{`const date = whenny('2024-01-15T15:30:00Z')
 
-date.inZone('America/New_York')       // Convert to timezone
-date.zone                             // Get current timezone
-date.offset                           // Get offset in minutes
-date.transfer()                       // Create transfer payload`}</CodeBlock>
+const local = date.inZone('America/New_York')
+local.zone      // "America/New_York"
+local.offset    // -300 minutes
+local.clock     // "10:30 AM"
+local.iso()     // "2024-01-15T15:30:00.000Z"`}</CodeBlock>
     </DocSection>
   )
 }
@@ -483,7 +445,7 @@ date.sortable   // "2024-01-15"
 date.log        // "2024-01-15 15:30:00"`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Customize Styles</h2>
-      <CodeBlock>{`import { configure } from 'whenny'
+      <CodeBlock>{`import { configure, whenny } from 'whenny'
 
 // Configure your styles once
 configure({
@@ -498,7 +460,7 @@ configure({
 })
 
 // Use everywhere
-whenny(date).md  // "15 Jan 2024"`}</CodeBlock>
+whenny.utc('2024-01-15T15:30Z').md // "15 Jan 2024"`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Pattern Syntax (Moment.js-style)</h2>
       <CodeBlock>{`// Custom format patterns when you need them
@@ -515,7 +477,8 @@ date.time()       // "3:30 PM"
 date.datetime()   // "Jan 15, 3:30 PM"
 date.iso()        // "2024-01-15T15:30:00.000Z"`}</CodeBlock>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Available Pattern Tokens</h2>
+      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Format tokens</h2>
+      <p>In the 2.0 preview, <code>Q</code> and <code>Qo</code> give the quarter and its ordinal. Use <code>X</code> for Unix seconds and <code>x</code> for milliseconds.</p>
       <div className="overflow-x-auto my-4">
         <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
           <thead className="bg-slate-50">
@@ -545,7 +508,8 @@ date.iso()        // "2024-01-15T15:30:00.000Z"`}</CodeBlock>
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">ss</td><td className="px-4 py-2">Second (padded)</td><td className="px-4 py-2">45</td></tr>
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">A</td><td className="px-4 py-2">AM/PM uppercase</td><td className="px-4 py-2">PM</td></tr>
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">a</td><td className="px-4 py-2">am/pm lowercase</td><td className="px-4 py-2">pm</td></tr>
-            <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">Z</td><td className="px-4 py-2">Timezone offset</td><td className="px-4 py-2">+05:30</td></tr>
+            <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">Z</td><td className="px-4 py-2">Time zone abbreviation</td><td className="px-4 py-2">EST</td></tr>
+            <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">ZZ</td><td className="px-4 py-2">UTC offset</td><td className="px-4 py-2">+05:30</td></tr>
             <tr><td className="px-4 py-2 font-mono text-xs text-slate-800">[text]</td><td className="px-4 py-2">Escaped literal</td><td className="px-4 py-2">text</td></tr>
           </tbody>
         </table>
@@ -562,15 +526,12 @@ function RelativeSection() {
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Basic Usage</h2>
       <CodeBlock>{`import { whenny, relative } from 'whenny'
 
-// Using whenny instance
-whenny(date).relative()               // "5 minutes ago"
-whenny(futureDate).relative()         // "in 3 days"
+const posted = '2027-03-16T18:55Z'
+const from = '2027-03-16T19:00Z'
 
-// Direct function
-relative(date)                        // "5 minutes ago"
-
-// Relative to another date (not now)
-whenny(date).from(otherDate)          // "3 days ago"`}</CodeBlock>
+whenny(posted).relative({ from }) // "5 minutes ago"
+relative(posted, { from })        // "5 minutes ago"
+whenny(from).from(posted)         // "in 5 minutes"`}</CodeBlock>
     </DocSection>
   )
 }
@@ -578,21 +539,19 @@ whenny(date).from(otherDate)          // "3 days ago"`}</CodeBlock>
 function SmartSection() {
   return (
     <DocSection title="Smart Formatting">
-      <p className="text-slate-600 mb-6">Context-aware formatting that automatically picks the best representation.</p>
+      <p>A comment can read “just now” in the feed, then show a weekday or a full date as it ages. Use <code>.smart()</code> to choose the label at render time.</p>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Basic Usage</h2>
+      <h2>Display a timestamp in the viewer’s zone</h2>
+      <p>Pass the zone explicitly on the server. In 2.0, omitting it triggers a warning and returns ISO by default. Browsers can use the local zone.</p>
       <CodeBlock>{`import { whenny, smart } from 'whenny'
 
-// Using whenny instance
-whenny(date).smart()
+const posted = '2027-03-16T18:55Z'
+const options = { for: 'America/New_York', from: '2027-03-16T19:00Z' }
 
-// Direct function
-smart(date)
+whenny(posted).smart(options) // 5 minutes ago
+smart(posted, options)         // 5 minutes ago`}</CodeBlock>
 
-// With timezone context (required on server)
-whenny(date).smart({ for: 'America/New_York' })`}</CodeBlock>
-
-      <h2>Custom labels in the next release</h2>
+      <h2>Preview 2.0: use your own labels</h2>
       <p>Rules run in order. A number is a cutoff in seconds. A callback can read the local day, workweek and holidays. Its return value is displayed as written.</p>
       <CodeBlock>{`import { whenny } from 'whenny'
 
@@ -641,7 +600,7 @@ function CompareSection() {
   return (
     <DocSection title="Date Comparison">
       <p className="text-slate-600 mb-6">Compare instants or count calendar days in a chosen time zone.</p>
-      <h2>Chainable comparisons in the next release</h2>
+      <h2>Preview 2.0: compare dates in a chain</h2>
       <p>Use calendar days for a deadline and elapsed hours for a timer. The same local hour tomorrow can be 23 or 25 hours away.</p>
       <CodeBlock>{`import { whenny } from 'whenny'
 
@@ -657,10 +616,10 @@ start.endOf('quarter').sortable          // "2026-03-31"`}</CodeBlock>
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Basic Usage</h2>
       <CodeBlock>{`import { compare } from 'whenny'
 
-const result = compare(dateA, dateB)
+const result = compare('2027-03-16T12:00Z', '2027-03-19T12:00Z')
 
 // Human-readable comparison
-result.smart()        // "3 days before" or "2 hours after"
+result.smart()        // "3 days before"
 
 // Raw values
 result.days()         // -3 (negative = before)
@@ -739,7 +698,9 @@ function ServerSection() {
   const signup = w.utc('2027-01-31')
   return (
     <DocSection title="Server">
-      <p>Next release preview. A support ticket arrives an hour before closing on Friday. Monday is a holiday. When is a three-hour reply due?</p>
+      <p>The <strong>Whenny 2.0 preview</strong> includes <code>whenny/server</code>. Use one calendar per request to set support deadlines, find open slots and query local days. The 1.x package doesn’t export this module.</p>
+      <h2>Count only the hours you’re open</h2>
+      <p>In this example, a ticket arrives an hour before closing. A holiday follows the weekend. The three-hour reply window pauses until the office opens again.</p>
       <CodeBlock>{`import { context } from 'whenny/server'
 
 const w = context({
@@ -753,7 +714,7 @@ const w = context({
 const ticket = w.now()
 ticket.addBusinessHours(3).log
 // ${deadline.log}`}</CodeBlock>
-      <p>Reply by {deadline.clock} on {deadline.format('dddd, MMM D')}. Omit <code>now</code> to capture the time once per request. The clock stays put across awaits.</p>
+      <p>Reply by {deadline.clock} on {deadline.format('dddd, MMM D')}. Omit <code>now</code> to capture the time once per request. All the examples below use that same request time.</p>
       <h2>Query a local day</h2>
       <p>Include the first midnight and exclude the next. <Link className="underline" href="/server">Try the same date in different time zones.</Link></p>
       <CodeBlock>{`const day = w.today().range()
@@ -766,7 +727,7 @@ const [start, end] = day.params()
 const busy = [ticket.until(ticket.add(20, 'minutes'))]
 w.slots(span, 30, { busy, limit: 3 })`}</CodeBlock>
       <h2>Calculate recurring dates</h2>
-      <p>Hand the resulting dates to your job runner. Whenny never starts a timer.</p>
+      <p>Use the returned dates in your scheduler. Whenny calculates the times without starting a timer.</p>
       <CodeBlock>{`w.every('second Tuesday').at('9am').next()
 w.every('last business day').at('5pm').next(12)`}</CodeBlock>
       <h2>Keep the original billing date</h2>
@@ -775,7 +736,7 @@ w.every('last business day').at('5pm').next(12)`}</CodeBlock>
 const feb = signup.nextBillingDate()
 signup.nextBillingDate({ asOf: feb }).sortable // ${signup.nextBillingDate({ asOf: signup.nextBillingDate() }).sortable}
 signup.prorate(9900, '2027-02-14') // ${signup.prorate(9900, '2027-02-14')} used, in cents`}</CodeBlock>
-      <h2>Refresh a feed once</h2>
+      <h2>Refresh a feed when the first label changes</h2>
       <p>Each label has its own refresh time. Use the earliest one for the whole list.</p>
       <CodeBlock>{`const posted = ticket.subtract(318, 'seconds')
 posted.smartPayload()
@@ -788,13 +749,9 @@ feed.refreshAt // ${w.smartFeed([ticket.subtract(318, 'seconds'), ticket]).refre
 function TimezoneSection() {
   return (
     <DocSection title="Timezones" cli="timezone">
-      <p className="text-slate-600 mb-6">Handle timezones with the Transfer Protocol - designed for server/browser sync.</p>
+      <p className="text-slate-600 mb-6">Keep the sender’s time zone alongside the UTC timestamp. Use the Transfer Protocol to send both in one payload.</p>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">The Problem</h2>
-      <p className="text-slate-600 mb-4">
-        When a user schedules an event, how do you ensure it displays correctly across timezones?
-        The answer is UTC. There&apos;s one point in time, universally.
-      </p>
+
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Browser to Server</h2>
       <CodeBlock title="Creating a Transfer">{`import { createTransfer } from 'whenny'
@@ -835,7 +792,7 @@ await db.events.create({
       <CodeBlock>{`import { whenny } from 'whenny'
 
 // Display in original timezone
-whenny(event.datetime).inZone(event.timezone).format('{time}')
+whenny(event.datetime).inZone(event.timezone).format('h:mm A Z')
 // "3:00 PM EST"
 
 // Display in viewer's local timezone
@@ -849,12 +806,13 @@ function CalendarSection() {
   return (
     <DocSection title="Calendar Helpers">
       <p className="text-slate-600 mb-6">
-        These examples use the npm package. A business day is a day of the week you select, not a holiday calendar.
+        Choose a workweek for your team. In the 2.0 preview, you can also exclude specific holidays. Whenny doesn’t assume a country’s holiday calendar.
       </p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Day Queries</h2>
       <CodeBlock>{`import { calendar } from 'whenny'
 
+const date = new Date()
 calendar.isToday(date)
 calendar.isYesterday(date)
 calendar.isTomorrow(date)
@@ -871,7 +829,7 @@ calendar.isFuture(date)`}</CodeBlock>
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Business Days</h2>
       <CodeBlock>{`import { calendar } from 'whenny'
 
-// Check if a date is a business day
+const date = new Date(2027, 2, 16, 12)
 calendar.isBusinessDay(date)              // true/false
 
 // Get next/previous business day
@@ -885,7 +843,8 @@ calendar.addBusinessDays(date, -3)        // Go backwards
 calendar.subtractBusinessDays(date, 5)    // Same as add -5
 
 // Count business days between dates
-calendar.businessDaysBetween(start, end)  // 10`}</CodeBlock>
+const end = calendar.addBusinessDays(date, 5)
+calendar.businessDaysBetween(date, end)  // Includes both endpoints`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Configure Business Days</h2>
       <p>Pass a calendar to a single calculation, or call <code>configure()</code> once to set the default for the app.</p>
@@ -949,7 +908,7 @@ parse('next friday at 10:30')
 parse('in 2 hours')
 parse('in 30 minutes')
 parse('in 3 days')`}</CodeBlock>
-      <h2>Business days in the next release</h2>
+      <h2>Preview 2.0: parse working days</h2>
       <CodeBlock>{`import { createConfig } from 'whenny'
 import { parse } from 'whenny/natural'
 
@@ -965,46 +924,31 @@ parse('next business day at 3pm', {
 
 function ReactSection() {
   return (
-    <DocSection title="React Hooks" cli="react">
-      <p className="text-slate-600 mb-6">React bindings for common date patterns.</p>
+    <DocSection title="React hooks">
+      <p>Show a comment’s age or count down to the end of a booking hold. Use the hooks in a React 18 or later client component.</p>
       <CodeBlock>{`npm install whenny-react`}</CodeBlock>
 
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">useRelativeTime</h2>
-      <p className="text-slate-600 mb-3">Auto-updating relative time display.</p>
+      <h2>Keep a comment’s timestamp current</h2>
+      <p>Use a placeholder for the first render. The hook refreshes every minute by default. Set <code>updateInterval</code> in milliseconds to change it.</p>
       <CodeBlock>{`import { useRelativeTime } from 'whenny-react'
 
-function Comment({ createdAt }) {
-  const timeAgo = useRelativeTime(createdAt)
-  // Automatically updates: "just now" -> "1 min ago" -> "2 min ago"
+function Comment({ postedAt }: { postedAt: string }) {
+  const label = useRelativeTime(postedAt, {
+    placeholder: postedAt,
+    updateInterval: 30_000,
+  })
+  return <time dateTime={postedAt}>{label}</time>
+}`}</CodeBlock>
 
-  return <span className="text-gray-500">{timeAgo}</span>
-}
-
-// With custom update interval
-const timeAgo = useRelativeTime(createdAt, {
-  updateInterval: 30000,  // Update every 30s (default: 60s)
-})`}</CodeBlock>
-
-      <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">useCountdown</h2>
-      <p className="text-slate-600 mb-3">Countdown timer with all the parts.</p>
+      <h2>Count down to a deadline</h2>
       <CodeBlock>{`import { useCountdown } from 'whenny-react'
 
-function SaleTimer({ endsAt }) {
-  const { days, hours, minutes, seconds, isExpired } = useCountdown(endsAt)
-
-  if (isExpired) {
-    return <span>Sale ended</span>
-  }
-
-  return (
-    <div>
-      <span>{days}d</span>
-      <span>{hours}h</span>
-      <span>{minutes}m</span>
-      <span>{seconds}s</span>
-    </div>
-  )
+function BookingHold({ endsAt }: { endsAt: string }) {
+  const { isMounted, isExpired, formatted } = useCountdown(endsAt)
+  if (!isMounted) return null
+  return <span>{isExpired ? 'Hold expired' : formatted}</span>
 }`}</CodeBlock>
+      <p><Link href="/demo" className="underline">See a live countdown and a relative timestamp.</Link></p>
     </DocSection>
   )
 }
@@ -1017,7 +961,7 @@ function ConfigSection() {
       </p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Style Configuration</h2>
-      <CodeBlock>{`import { configure } from 'whenny'
+      <CodeBlock>{`import { configure, whenny } from 'whenny'
 
 // Configure your T-shirt size styles
 configure({
@@ -1034,7 +978,7 @@ configure({
 })
 
 // Now use everywhere
-whenny(date).md  // "3 Feb 2024"`}</CodeBlock>
+whenny.utc('2024-02-03T12:00Z').md // "3 Feb 2024"`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Relative Time Configuration</h2>
       <CodeBlock>{`configure({
@@ -1110,14 +1054,14 @@ configure({
 function CLISection() {
   return (
     <DocSection title="CLI">
-      <p className="text-slate-600 mb-6">The Whenny CLI lets you add modules directly to your project (shadcn style).</p>
+      <p className="text-slate-600 mb-6">Copy only the date helpers you want to edit. The CLI writes TypeScript files and a shared configuration. For the full 2.0 server preview, use the library source instead.</p>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Initialize</h2>
       <CodeBlock>{`npx create-whenny init
 
 # Options
-npx create-whenny init --minimal    # Just core, nothing else
-npx create-whenny init --full       # Everything included
+npx create-whenny init --minimal    # Core module only
+npx create-whenny init --full       # All modules, including React hooks
 npx create-whenny init -y           # Skip prompts, use defaults`}</CodeBlock>
 
       <h2 className="text-lg font-medium text-slate-900 mt-8 mb-3">Add Modules</h2>

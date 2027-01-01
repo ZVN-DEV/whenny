@@ -1,25 +1,10 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '../page-metadata'
 
-export const metadata: Metadata = {
-  title: 'Documentation - Whenny Date Library',
-  description: 'Complete documentation for Whenny, the modern TypeScript date library. Learn formatting, relative time, timezones, React hooks, and more. API reference with code examples.',
-  keywords: [
-    'date library documentation',
-    'typescript date api',
-    'date formatting guide',
-    'timezone handling tutorial',
-    'react date hooks',
-    'moment.js migration',
-    'dayjs alternative docs',
-    'date-fns comparison',
-  ],
-  openGraph: {
-    title: 'Documentation - Whenny Date Library',
-    description: 'Complete documentation for Whenny. Learn formatting, relative time, timezones, React hooks, and more.',
-    url: 'https://whenny.dev/docs',
-    images: ['/og-image.png'],
-  },
-}
+export const metadata = pageMetadata(
+  '/docs',
+  'TypeScript date library documentation',
+  'Install Whenny, chain date calculations and format timestamps. Learn what changes in 2.0, from calendar rules to server-side labels.',
+)
 
 export default function DocsLayout({
   children,

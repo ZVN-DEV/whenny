@@ -55,9 +55,7 @@
 
 .server-time { padding-block: 32px; border-block: 1px solid var(--rule); }
 .server-time .server-instant { font: 500 clamp(18px, 3.8vw, 46px)/1.15 var(--display); letter-spacing: -.033em; margin-bottom: 14px; }
-.flow-step { display: grid; grid-template-columns: 110px 1fr; align-items: baseline; padding: 17px 0; }
-.flow-step, .event { border-top: 1px solid var(--rule); }
-.flow-step p { font-size: 16px; }
+.flow-step { display: grid; grid-template-columns: 110px 1fr; align-items: baseline; padding: 17px 0; border-top: 1px solid var(--rule); }
 
 .demo-section { margin-block: 5rem; }
 .demo-section > p { margin: 12px 0 32px; font-size: 17px; }

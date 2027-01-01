@@ -1,13 +1,14 @@
 import { whenny, createTransfer, fromTransfer, duration } from 'whenny'
 import { context } from 'whenny/server'
 import { CopyButton } from '../components/copy'
+import { pageMetadata } from '../page-metadata'
 import './server.css'
 
-export const metadata = {
-  title: 'Server-side dates, queries and scheduling',
-  description: 'Run the same day through different time zones. See UTC query boundaries, working hours, recurrence and refresh times.',
-  alternates: { canonical: '/server' },
-}
+export const metadata = pageMetadata(
+  '/server',
+  'Server tools in the Whenny 2.0 preview',
+  'Choose a time zone and see how Whenny calculates a local day, a support deadline, an open appointment and the next time a label needs to change.',
+)
 
 export const dynamic = 'force-dynamic'
 
@@ -26,8 +27,8 @@ export default function ServerPage({ searchParams }: { searchParams: Params }) {
   const day = samples.find(value => value === searchParams.day) ?? samples[0]
   const now = day + 'T16:00'
   const w = context({ timezone, now })
-  const window = w.today().range()
-  const { gte, lt } = window.prisma()
+  const dayRange = w.today().range()
+  const { gte, lt } = dayRange.prisma()
   const startOffset = w(gte).offsetString
   const endOffset = w(lt).offsetString
   const ticket = w.now()
@@ -48,47 +49,17 @@ const { gte, lt } = w.today().range().prisma()
 
   const serverNow = new Date()
 
-  // Simulate receiving different timestamps from browsers around the world
-  // In a real app, these would come from API requests with Transfer Protocol payloads
-  const browserTimestamps = [
-    {
-      label: 'User in New York',
-      // Simulating: User clicked "Submit" at 2:30 PM local time
-      transfer: createTransfer(new Date(serverNow.getTime() - 30000), { timezone: 'America/New_York' }),
-      action: 'Submitted form',
-    },
-    {
-      label: 'User in London',
-      // Simulating: User clicked "Submit" at 7:30 PM local time
-      transfer: createTransfer(new Date(serverNow.getTime() - 45000), { timezone: 'Europe/London' }),
-      action: 'Updated profile',
-    },
-    {
-      label: 'User in Tokyo',
-      // Simulating: User clicked "Submit" at 4:30 AM local time (next day)
-      transfer: createTransfer(new Date(serverNow.getTime() - 15000), { timezone: 'Asia/Tokyo' }),
-      action: 'Created post',
-    },
-  ]
-
-  // Process each transfer to show how server handles it
-  const processedEvents = browserTimestamps.map(event => {
-    const received = fromTransfer(event.transfer)
-    return {
-      ...event,
-      received,
-      utcTime: whenny(received.date).iso(),
-      serverRelative: whenny(received.date).relative(),
-      displayInOrigin: whenny(received.date).inZone(received.originZone).format('{time} {timezone}'),
-    }
-  })
+  // Show the selected sample as the same instant in three other calendars.
+  const payload = createTransfer(ticket.toDate(), { timezone })
+  const received = fromTransfer(payload)
+  const viewers = zones.filter(([key]) => key !== timezone).slice(0, 3)
 
   return (
     <main className="inner server min-h-screen">
       <div className="max-w-3xl mx-auto px-6 py-12">
         <section className="day-query">
           <h1>How long is a day?</h1>
-          <p>Pick a local date and time zone. Whenny calculates the UTC window your database needs for that day.</p>
+          <p>Try the Whenny 2.0 preview. Pick a date and time zone to see which orders belong in that day’s report.</p>
           <form action="/server" method="get">
             <label>Sample date
               <select name="day" defaultValue={day}>
@@ -102,7 +73,7 @@ const { gte, lt } = w.today().range().prisma()
             </label>
             <button type="submit">Calculate</button>
           </form>
-          <p className="day-length">{duration(window.durationMs / 1000).long()}</p>
+          <p className="day-length">{duration(dayRange.durationMs / 1000).long()}</p>
           <p>{w.today().md} in {city}. {startOffset === endOffset
             ? `Both midnights fall at UTC${startOffset}.`
             : `The clocks shift from UTC${startOffset} to UTC${endOffset} between local midnights.`}</p>
@@ -110,21 +81,21 @@ const { gte, lt } = w.today().range().prisma()
             <div><dt>From, inclusive</dt><dd>{gte.toISOString()}</dd></div>
             <div><dt>Until, exclusive</dt><dd>{lt.toISOString()}</dd></div>
           </dl>
-          <CodeExample title="Next release: query a local day">{snippet}</CodeExample>
+          <CodeExample title="Query a local day with the 2.0 preview">{snippet}</CodeExample>
 
-          <h2>When is a reply due?</h2>
-          <p>A sample ticket arrives at {ticket.clock} in {city}. Support works Monday through Friday, 9 to 5. The three-hour clock stops when the office closes.</p>
+          <h2>Set a deadline in working hours</h2>
+          <p>A ticket arrives at {ticket.clock} in {city}. Support has three working hours to reply. The team works weekdays from 9 to 5. The next appointment and monthly cutoff follow the same schedule.</p>
           <dl>
             <div><dt>Reply by</dt><dd>{deadline.datetime()}</dd></div>
             <div><dt>First 30-minute appointment</dt><dd>{w(firstSlot.start).datetime()}</dd></div>
-            <div><dt>Last working day at 5pm</dt><dd>{w(cutoff).datetime()}</dd></div>
+            <div><dt>Next month-end report</dt><dd>{w(cutoff).datetime()}</dd></div>
           </dl>
           <CodeExample title="Using the same request clock">{`const ticket = w.now()
 ticket.addBusinessHours(3)
 w.slots(ticket.until(ticket.add(7, 'days')), 30, { limit: 1 })
 w.every('last business day of month').at('5pm').next()`}</CodeExample>
 
-          <h2>When should the label change?</h2>
+          <h2>Refresh a label when it changes</h2>
           <p>A comment posted {duration(318).long()} before this request reads “{label.display}”.{' '}
             {label.refreshIn !== null && `Refresh it in ${duration(label.refreshIn).long()}.`}</p>
           <CodeExample title="w.now().subtract(318, 'seconds').smartPayload()">
@@ -132,151 +103,36 @@ w.every('last business day of month').at('5pm').next()`}</CodeExample>
           </CodeExample>
         </section>
 
-        <h2 className="mb-4">Send an instant with its time zone</h2>
-        {/* The Universal Truth */}
-        <div className="mb-12">
-          <div className="server-time">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="text-sm text-slate-400 font-mono">Server time at request (UTC)</span>
-            </div>
-            <p className="server-instant">{whenny(serverNow).iso()}</p>
-            <p className="text-slate-400 text-sm">
-              This timestamp is in UTC. Keep the original time zone alongside it.
-            </p>
-          </div>
+        <h2>One ticket, three time zones</h2>
+        <p className="my-4">
+          The ticket arrived at {ticket.clock} in {city}. Store its UTC timestamp alongside
+          the original time zone so teammates can see when it arrived in their own calendars.
+          The transfer helpers also work in Whenny 1.x.
+        </p>
+        <div className="server-time">
+          <p>Ticket received in UTC</p>
+          <p className="server-instant">{received.toISO()}</p>
         </div>
-
-        {/* The Flow */}
-        <div className="mb-12">
-          <h2 className="text-lg font-medium text-slate-900 mb-4">The Transfer Protocol Flow (sample)</h2>
-          <div className="flow">
-            <div className="flow-step">
-              <div className="font-medium">1. Browser</div>
-              <p className="text-sm text-slate-700">
-                User in New York clicks "Submit" at <strong>2:30 PM EST</strong>
-              </p>
-            </div>
-            <div className="flow-step">
-              <div className="font-medium">2. Transfer</div>
-              <p className="text-sm text-slate-700">
-                Whenny creates payload with UTC timestamp + timezone context
-              </p>
-            </div>
-            <div className="flow-step">
-              <div className="font-medium">3. Server</div>
-              <p className="text-sm text-slate-700">
-                Receives <strong>7:30 PM UTC</strong> and knows the New York time zone
-              </p>
-            </div>
+        {viewers.map(([zone, name]) => (
+          <div className="flow-step" key={zone}>
+            <span>{name}</span>
+            <time dateTime={received.toISO()}>{whenny(received.date).inZone(zone).format('ddd, MMM D [at] h:mm A')}</time>
           </div>
-        </div>
+        ))}
+        <CodeExample title="Keep the original zone when sending a date">{`import { createTransfer, fromTransfer, whenny } from 'whenny'
 
-        {/* Live Events */}
-        <div className="mb-12">
-          <h2 className="text-lg font-medium text-slate-900 mb-4">Simulated Events from Different Timezones</h2>
-          <p className="text-slate-600 text-sm mb-6">
-            These are simulated browser timestamps that arrived at the server. Each shows the same moment in time, displayed correctly for its origin timezone.
-          </p>
-
-          <div className="space-y-4">
-            {processedEvents.map((event, i) => (
-              <div key={i} className="event">
-                <div className="py-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-medium text-slate-900">{event.label}</h3>
-                      <p className="text-sm text-slate-500">{event.action}</p>
-                    </div>
-                    <span className="text-sm text-slate-500">{event.serverRelative}</span>
-                  </div>
-                </div>
-                <div className="pb-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-                    <div>
-                      <p className="text-xs text-slate-500 mb-1">UTC (stored)</p>
-                      <p className="font-mono text-slate-900 text-xs">{event.utcTime}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500 mb-1">Origin timezone</p>
-                      <p className="font-mono text-slate-900">{event.received.originZone}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500 mb-1">Display (local to user)</p>
-                      <p className="font-mono text-slate-900">{event.displayInOrigin}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Code Example */}
-        <div className="mb-12">
-          <h2 className="text-lg font-medium text-slate-900 mb-4">How It Works</h2>
-
-          <div className="space-y-6">
-            <CodeExample title="Browser: Send timestamp with context">
-{`// When user clicks "Submit"
-const payload = createTransfer(new Date(), {
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+const payload = createTransfer('${ticket.iso()}', {
+  timezone: '${timezone}',
 })
 
-// Result: { iso: "2024-01-15T19:30:00.000Z", originZone: "America/New_York", originOffset: -300 }
-
-fetch('/api/events', {
-  method: 'POST',
-  body: JSON.stringify({ timestamp: payload })
-})`}
-            </CodeExample>
-
-            <CodeExample title="Server: Receive and understand">
-{`// API receives the transfer payload
-const received = fromTransfer(body.timestamp)
-
-received.date          // JavaScript Date (UTC)
-received.originZone    // "America/New_York"
-received.originOffset  // -300 (minutes)
-
-// Store in database
-await db.events.create({
-  datetime: received.date,        // Always store UTC
-  originZone: received.originZone // Remember where it came from
-})`}
-            </CodeExample>
-
-            <CodeExample title="Display: Show correctly anywhere">
-{`// Show to the original user (New York)
-whenny(event.datetime).inZone(event.originZone).format('{time}')
-// "2:30 PM"
-
-// Show to a user in Tokyo
-whenny(event.datetime).inZone('Asia/Tokyo').format('{time}')
-// "4:30 AM"
-
-// Show to a user in London
-whenny(event.datetime).inZone('Europe/London').format('{time}')
-// "7:30 PM"
-
-// All showing the same moment in time, correctly localized.`}
-            </CodeExample>
-          </div>
-        </div>
-
-        {/* Key Insight */}
-        <div className="my-12">
-          <h3 className="font-medium text-blue-900 mb-2">Key Insight</h3>
-          <p className="text-blue-800 text-sm">
-            When a user in New York clicks a button at 2:30 PM their time, and a user in Tokyo clicks a button at 4:30 AM their time (the next day), they might be clicking at <em>the exact same moment</em>. UTC is how you know that. The timezone context tells you how to display it back to each user correctly.
-          </p>
-        </div>
-
-        {/* Footer */}
-        <div className="pt-8 border-t border-slate-200 text-center">
-          <p className="text-slate-500 text-sm mb-4">
-            This page was server-rendered. All formatting happened before the HTML was sent.
-          </p>
-        </div>
+// Send the payload as JSON. On the receiving end:
+const { date, originZone } = fromTransfer(payload)
+whenny(date).inZone(originZone).clock // ${ticket.clock}
+whenny(date).inZone('${viewers[0][0]}').clock // ${ticket.inZone(viewers[0][0]).clock}`}</CodeExample>
+        <p className="mt-8">
+          Whenny rendered these examples on the server at {whenny(serverNow).utc().clock} UTC.
+          The calculations use the sample date you selected.
+        </p>
       </div>
     </main>
   )
